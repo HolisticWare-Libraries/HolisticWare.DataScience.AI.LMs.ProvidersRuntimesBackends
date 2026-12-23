@@ -1,0 +1,46 @@
+<Project>
+    <Import Project="../Directory.Build.props" />
+
+    <PropertyGroup>
+      <OutputType>Exe</OutputType>
+      <!--
+      See the matching comments in ../../../../Directory.Build.props and
+      ../../../../source/business-domain-logic-models/Directory.Build.props: only clear the
+      repo-root's net11.0 default when the root file was the one that applied it, so an
+      externally-forced single TargetFramework, from an explicit framework flag or from the
+      SDK's own inner-build dispatch, survives untouched.
+      -->
+      <TargetFramework Condition="'$(_RepoRootDefaultedTargetFramework)' == 'true'"></TargetFramework>
+      <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+      <ImplicitUsings>enable</ImplicitUsings>
+      <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <PropertyGroup>
+      <PathPrefix>../../../../source/business-domain-logic-models</PathPrefix>
+    </PropertyGroup>
+
+    <!--
+    Rules 4/5 (docs/prompts/p20261219-1256-packaging/): ProjectReference/PackageReference
+    switch, consumed by each AppConsole.*.csproj's own mirrored ItemGroup pair. The repo-root
+    default (../../../../Directory.Build.props) already reaches this file unbroken (confirmed:
+    this file -> ../Directory.Build.props -> ../../Directory.Build.props -> repo root, no
+    deliberately-empty link in between), so this local default is defensive, not load-bearing,
+    kept for robustness against a future, closer override the same way RootNamespace's own
+    Condition-guard is.
+    -->
+    <PropertyGroup>
+      <UsePackageReferenceModeForSamplesAndTests Condition="'$(UsePackageReferenceModeForSamplesAndTests)' == ''">false</UsePackageReferenceModeForSamplesAndTests>
+    </PropertyGroup>
+
+    <!--
+    _PackagingDebugSuffix and every *PackageId/*PackageVersion property used by this folder's
+    AppConsole.*.csproj PackageReference branch are now defined once at repo root
+    (../../../../Directory.Build.props), not duplicated here - moved there after an external
+    review found the original per-folder duplication was about to be tripled (the same
+    switch was also needed by source/use-cases-consumers/ and
+    samples/clients/multi-form-factor/MAUI/, two consumer groups the first pass missed
+    entirely). Repo root is the one ancestor all three consumer trees' chains share.
+    -->
+
+</Project>

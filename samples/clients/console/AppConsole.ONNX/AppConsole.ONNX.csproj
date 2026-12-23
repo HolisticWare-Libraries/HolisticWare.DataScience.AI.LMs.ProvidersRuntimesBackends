@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Unconditional, same as AppConsole.LiteRT's TestUseCasesConsumers.LiteRT reference: the
+    OCR snippet (OcrText.cs) lives in TestUseCasesConsumers.ONNX, not in this app or the
+    BDLM project below, regardless of which reference mode the BDLM project itself uses.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../../../../source/use-cases-consumers/TestUseCasesConsumers.ONNX/TestUseCasesConsumers.ONNX.csproj" />
+  </ItemGroup>
+
+  <!-- Rules 4/5 (docs/prompts/p20261219-1256-packaging/): default ProjectReference mode. -->
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' != 'true'">
+    <ProjectReference
+      Include="$(PathToSource)$(PathInSource)/ONNX/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.ONNX/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.ONNX.csproj"
+      />
+  </ItemGroup>
+
+  <!-- Rules 4/5: opt-in PackageReference mode, Debug-aware PackageId. -->
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' == 'true'">
+    <PackageReference Include="$(ONNXPackageId)" VersionOverride="$(ONNXPackageVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Known-ground-truth OCR test fixture, same file as AppConsole.LiteRT/assets/ocr_test_text.png. -->
+    <None Include="assets/ocr_test_text.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

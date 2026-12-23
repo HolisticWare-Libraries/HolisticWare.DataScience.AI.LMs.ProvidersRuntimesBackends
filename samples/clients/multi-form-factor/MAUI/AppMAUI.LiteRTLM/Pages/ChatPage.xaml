@@ -1,0 +1,105 @@
+<ContentPage
+    x:Class="AppMAUI.LiteRTLM.Pages.ChatPage"
+    xmlns:local="clr-namespace:AppMAUI.LiteRTLM.Pages">
+
+    <ContentPage.Resources>
+        <DataTemplate x:Key="UserBubble">
+            <Grid ColumnDefinitions="40,*" Padding="8,4">
+                <Border
+                    Grid.Column="1"
+                    BackgroundColor="#DCF8C6"
+                    Padding="10"
+                    StrokeShape="RoundRectangle 10">
+                    <Editor
+                        Text="{Binding Text}"
+                        IsReadOnly="True"
+                        AutoSize="TextChanges"
+                        BackgroundColor="Transparent">
+                        <Editor.FontFamily>
+                            <OnPlatform x:TypeArguments="x:String">
+                                <On Platform="iOS, MacCatalyst" Value="Courier" />
+                                <On Platform="Android" Value="monospace" />
+                                <On Platform="WinUI" Value="Consolas" />
+                            </OnPlatform>
+                        </Editor.FontFamily>
+                    </Editor>
+                </Border>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="AssistantBubble">
+            <Grid ColumnDefinitions="*,40" Padding="8,4">
+                <Border
+                    Grid.Column="0"
+                    BackgroundColor="#E6E6E6"
+                    Padding="10"
+                    StrokeShape="RoundRectangle 10">
+                    <Editor
+                        Text="{Binding Text}"
+                        IsReadOnly="True"
+                        AutoSize="TextChanges"
+                        BackgroundColor="Transparent">
+                        <Editor.FontFamily>
+                            <OnPlatform x:TypeArguments="x:String">
+                                <On Platform="iOS, MacCatalyst" Value="Courier" />
+                                <On Platform="Android" Value="monospace" />
+                                <On Platform="WinUI" Value="Consolas" />
+                            </OnPlatform>
+                        </Editor.FontFamily>
+                    </Editor>
+                </Border>
+            </Grid>
+        </DataTemplate>
+
+        <local:ChatTemplateSelector
+            x:Key="ChatTemplateSelector"
+            UserTemplate="{StaticResource UserBubble}"
+            AssistantTemplate="{StaticResource AssistantBubble}" />
+    </ContentPage.Resources>
+
+    <Grid
+        Padding="12"
+        RowSpacing="8"
+        RowDefinitions="Auto,Auto,*,Auto,Auto">
+
+        <Label
+            Grid.Row="0"
+            Text="Prompt / Chat"
+            Style="{StaticResource Headline}" />
+
+        <Label
+            Grid.Row="1"
+            Text="Known issue (2026-12-21): sending a message loads a real .litertlm model, which segfaults the whole process on iOS/MacCatalyst -- see the Init tab for detail. Send is disabled on those platforms until a fixed native binary is deployed."
+            TextColor="OrangeRed"
+            FontSize="11" />
+
+        <CollectionView
+            Grid.Row="2"
+            x:Name="ChatCollectionView"
+            ItemTemplate="{StaticResource ChatTemplateSelector}" />
+
+        <Picker
+            Grid.Row="3"
+            x:Name="ModelPicker"
+            Title="Select a model (.litertlm)" />
+
+        <Grid
+            Grid.Row="4"
+            ColumnDefinitions="*,Auto"
+            ColumnSpacing="8">
+            <Entry
+                Grid.Column="0"
+                x:Name="PromptEntry"
+                Placeholder="Type a message..."
+                ReturnType="Send"
+                Completed="OnSendClicked" />
+            <Button
+                Grid.Column="1"
+                x:Name="SendButton"
+                Text="Send"
+                Clicked="OnSendClicked" />
+        </Grid>
+
+    </Grid>
+
+</ContentPage>

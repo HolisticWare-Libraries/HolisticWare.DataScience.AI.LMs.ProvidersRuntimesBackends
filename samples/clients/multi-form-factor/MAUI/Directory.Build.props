@@ -1,0 +1,45 @@
+<Project>
+    <Import Project="../../Directory.Build.props" />
+
+    <!--
+    Clear the repo-root's net11.0 default back to empty, but only when the root file was the
+    one that just applied it (see the matching _RepoRootDefaultedTargetFramework comment in
+    ../../Directory.Build.props, and the identical fix already applied to
+    ../console/Directory.Build.props and ../../../../source/business-domain-logic-models/Directory.Build.props).
+    Without this, every AppMAUI.*.csproj's own <TargetFrameworks>net11.0-android;...</TargetFrameworks>
+    is ignored and MSBuild instead tries to build the single bare "net11.0" the root file
+    forced, which none of these projects declare. Confirmed live, reproduced then fixed:
+    "NETSDK1005: ... doesn't have a target for 'net11.0'".
+    -->
+    <PropertyGroup>
+        <TargetFramework Condition="'$(_RepoRootDefaultedTargetFramework)' == 'true'"></TargetFramework>
+    </PropertyGroup>
+
+    <!--
+    The business-domain-logic-models backends (LLamaCPP, LiteRT) ship their desktop native
+    libraries via a plain `runtimes/<rid>/native/**` CopyToOutputDirectory item (see each
+    backend's own Directory.Build.props), meant for the desktop NativeLibraryResolver's
+    AppContext.BaseDirectory probing. That content flows transitively through a
+    ProjectReference into this app's own build output regardless of platform. On iOS and
+    MacCatalyst, the .NET SDK auto-classifies any .dylib/.so file under a
+    `runtimes/*/native/` path in @(ResolvedFileToPublish) as PublishFolderType=DynamicLibrary
+    (the same convention that lets a package like SQLitePCLRaw ship a bare dylib and have it
+    auto-bundled), which then gets fed through install_name_tool, and fails immediately,
+    even on the one entry that would otherwise be a legitimate macOS binary, because the
+    bulk of the entries are completely unrelated RIDs (android/linux/win) that aren't Mach-O
+    at all. These backends already deliver real native code on iOS/MacCatalyst through their
+    own NativeReference xcframework instead, so none of this desktop-RID content is ever
+    needed on those platforms: strip it before the SDK gets a chance to classify it.
+    -->
+    <Target Name="RemoveDesktopRuntimesFromAppleResolvedFiles"
+            BeforeTargets="_ComputePublishLocation"
+            Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
+        <!-- Scoped to our own backend projects' distinctive name, not a bare "/runtimes/.../native/"
+             substring: the .NET runtime pack (coreclr, System.Native, etc.) ships its own native
+             components through that exact same path convention, and ProcessRuntimeLibraries further
+             down this same build needs those left alone. -->
+        <ItemGroup>
+            <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(ResolvedFileToPublish.Identity)').Contains('HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends')) and $([System.String]::Copy('%(ResolvedFileToPublish.Identity)').Contains('/runtimes/'))" />
+        </ItemGroup>
+    </Target>
+</Project>

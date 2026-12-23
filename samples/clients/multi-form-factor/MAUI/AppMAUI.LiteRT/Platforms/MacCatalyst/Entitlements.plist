@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+    <!-- See https://aka.ms/maui-publish-app-store#add-entitlements for more information about adding entitlements.-->
+    <dict>
+        <!-- App Sandbox must be enabled to distribute a MacCatalyst app through the Mac App Store, but
+             this is a local dev/smoke-test sample; disabled for parity with AppMAUI.LLamaCPP/AppMAUI.LiteRTLM,
+             which need it to read model files from the repo checkout outside the sandbox container.
+             Re-enable before any App Store distribution. -->
+        <key>com.apple.security.app-sandbox</key>
+        <false/>
+        <!-- When App Sandbox is enabled, this value is required to open outgoing network connections. -->
+        <key>com.apple.security.network.client</key>
+        <true/>
+    </dict>
+</plist>
+

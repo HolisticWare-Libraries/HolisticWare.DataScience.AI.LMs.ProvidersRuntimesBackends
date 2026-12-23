@@ -1,0 +1,31 @@
+<ContentPage x:Class="AppMAUI.LiteRT.Pages.ImagesPage">
+
+    <Grid
+        Padding="12"
+        RowSpacing="8"
+        RowDefinitions="Auto,Auto,*,Auto">
+
+        <Label
+            Grid.Row="0"
+            Text="Images (LiteRT)"
+            Style="{StaticResource Headline}" />
+
+        <Label
+            Grid.Row="1"
+            Text="Known issue (2026-12-21): loading a real .tflite model on this platform segfaults the whole process -- see the Init tab for detail. Both tabs below will likely quit the app without warning."
+            TextColor="OrangeRed"
+            FontSize="11" />
+
+        <CarouselView
+            Grid.Row="2"
+            x:Name="TabsCarousel"
+            IndicatorView="PositionIndicator" />
+
+        <IndicatorView
+            Grid.Row="3"
+            x:Name="PositionIndicator"
+            HorizontalOptions="Center" />
+
+    </Grid>
+
+</ContentPage>

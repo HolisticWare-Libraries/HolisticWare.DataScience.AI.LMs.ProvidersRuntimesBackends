@@ -1,0 +1,61 @@
+<ContentPage x:Class="AppMAUI.LiteRTLM.Pages.InitPage">
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="20"
+            Spacing="12">
+
+            <Label
+                Text="Initialization smoke test"
+                Style="{StaticResource Headline}" />
+
+            <Label
+                x:Name="StatusLabel"
+                Text="Idle"
+                FontSize="20"
+                FontAttributes="Bold" />
+
+            <Label Text="Model (.litertlm) -- discovered under this app's models/ folder and, when reachable, the repo's externals/models/litertlm/:" />
+            <Picker
+                x:Name="ModelPicker"
+                Title="Select a model (optional)" />
+            <Button
+                Text="Rescan models/"
+                Clicked="OnRescanClicked"
+                HorizontalOptions="Start" />
+
+            <Button
+                x:Name="RunNoModelButton"
+                Text="Run -- without model loading"
+                Clicked="OnRunNoModelClicked"
+                HorizontalOptions="Fill" />
+
+            <Button
+                x:Name="RunWithModelButton"
+                Text="Run -- with model loading"
+                Clicked="OnRunWithModelClicked"
+                HorizontalOptions="Fill" />
+
+            <Label
+                Text="Known issue (2026-12-21): loading a real .litertlm model on iOS/MacCatalyst segfaults the whole process -- the same underlying tflite::impl::InterpreterBuilder crash as the sibling AppMAUI.LiteRT app (confirmed: litert_lm_engine_create reaches the identical native code path, a missing MaybeCreateSignpostProfiler() symbol; root-caused and fixed in source on 2026-12-22, but not yet rebuilt for this backend -- its native source tree isn't fetched in this checkout). There is no managed exception to catch, so the button above is disabled on those platforms rather than merely warned about."
+                TextColor="OrangeRed"
+                FontSize="12" />
+
+            <Label Text="Log:" FontAttributes="Bold" />
+            <Editor
+                x:Name="OutputEditor"
+                IsReadOnly="True"
+                HeightRequest="360">
+                <Editor.FontFamily>
+                    <OnPlatform x:TypeArguments="x:String">
+                        <On Platform="iOS, MacCatalyst" Value="Courier" />
+                        <On Platform="Android" Value="monospace" />
+                        <On Platform="WinUI" Value="Consolas" />
+                    </OnPlatform>
+                </Editor.FontFamily>
+            </Editor>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

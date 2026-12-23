@@ -1,0 +1,153 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<!-- Override root Directory.Build.props's PathToSource: this project is one directory
+		     level deeper (samples/clients/multi-form-factor/MAUI/<app>) than the console samples
+		     (samples/clients/console/<app>) that property was tuned for. -->
+		<PathToSource>./../../../../../</PathToSource>
+
+		<TargetFrameworks>net11.0-android</TargetFrameworks>
+		<TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">$(TargetFrameworks);net11.0-ios;net11.0-maccatalyst</TargetFrameworks>
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
+
+		<!-- Required for NETSDK1047: restore has no way to pick an Android ABI without this.
+		     android-x86 is omitted: this SDK's Android workload has no CoreCLR runtime pack
+		     for it (NETSDK1181, verified during implementation). -->
+		<RuntimeIdentifiers Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+
+		<!-- Note for MacCatalyst:
+		The default runtime is maccatalyst-x64, except in Release config, in which case the default is maccatalyst-x64;maccatalyst-arm64.
+		When specifying both architectures, use the plural <RuntimeIdentifiers> instead of the singular <RuntimeIdentifier>.
+		The Mac App Store will NOT accept apps with ONLY maccatalyst-arm64 indicated;
+		either BOTH runtimes must be indicated or ONLY macatalyst-x64. -->
+		<!-- For example: <RuntimeIdentifiers>maccatalyst-x64;maccatalyst-arm64</RuntimeIdentifiers> -->
+
+		<OutputType>Exe</OutputType>
+		<RootNamespace>AppMAUI.LiteRT</RootNamespace>
+		<UseMaui>true</UseMaui>
+		<SingleProject>true</SingleProject>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+
+
+
+		<!-- Display name -->
+		<ApplicationTitle>AppMAUI.LiteRT</ApplicationTitle>
+
+		<!-- App Identifier -->
+		<ApplicationId>com.companyname.appmaui.litert</ApplicationId>
+
+		<!-- Versions -->
+		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+		<ApplicationVersion>1</ApplicationVersion>
+
+		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
+		<WindowsPackageType>None</WindowsPackageType>
+
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">17.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- App Icon -->
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
+
+		<!-- Splash Screen -->
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+
+		<!-- Images -->
+		<MauiImage Include="Resources\Images\*" />
+		<MauiImage Update="Resources\Images\dotnet_bot.png" BaseSize="222,185" />
+
+		<!-- Custom Fonts -->
+		<MauiFont Include="Resources\Fonts\*" />
+
+		<!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
+		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<!--
+	Pages/ImagesPage.xaml.cs's Classification/Segmentation tabs call straight into
+	TestUseCasesConsumers.LiteRT's TensorInference.RunTest/Segmentation.RunTest, which (being
+	console-app snippets) resolve their demo image/label files with a plain
+	Path.Combine(AppContext.BaseDirectory, "assets", ...), not FileSystem.OpenAppPackageFileAsync
+	(MAUI's own cross-platform asset API), and Segmentation.RunTest() takes no path argument at
+	all, so there is no way to point it elsewhere. A None/CopyToOutputDirectory item (tried first)
+	does not land these files where AppContext.BaseDirectory resolves to on MacCatalyst: it
+	copies them into Contents/Resources/ instead of Contents/MonoBundle/ (confirmed empirically by
+	running the app: a plain CopyToOutputDirectory copy produced a "file not found" at the
+	MonoBundle path even though the file existed, one directory over, under Resources). MauiAsset
+	is the mechanism that is actually portable across platforms; ImagesPage.xaml.cs copies each of
+	these out of the app package into AppContext.BaseDirectory/assets/ itself at startup, once,
+	rather than depending on a platform's own CopyToOutputDirectory/bundle-layout quirks.
+	-->
+	<ItemGroup>
+		<MauiAsset Include="$(PathToSource)samples/clients/console/AppConsole.LiteRT/assets/Welsh_Springer_Spaniel.jpg" LogicalName="Welsh_Springer_Spaniel.jpg" />
+		<MauiAsset Include="$(PathToSource)samples/clients/console/AppConsole.LiteRT/assets/imagenet_labels.txt" LogicalName="imagenet_labels.txt" />
+		<MauiAsset Include="$(PathToSource)samples/clients/console/AppConsole.LiteRT/assets/selfie_test_img.png" LogicalName="selfie_test_img.png" />
+		<MauiAsset Include="$(PathToSource)samples/clients/console/AppConsole.LiteRT/assets/ocr_test_text.png" LogicalName="ocr_test_text.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Maui.Controls" VersionOverride="$(MauiVersion)" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" VersionOverride="11.0.0" />
+		<!-- Swapped from SixLabors.ImageSharp (now requires a commercial license to build) to
+		     SkiaSharp (MIT-licensed). No SkiaSharp.NativeAssets.* needed here: the MAUI workload
+		     already bundles Skia's native libraries for every MAUI target platform. -->
+		<PackageReference Include="SkiaSharp" />
+	</ItemGroup>
+
+	<!--
+	Rules 4/5 (docs/prompts/p20261219-1256-packaging/): ProjectReference/PackageReference
+	switch. PackageId/Version properties come from the repo-root Directory.Build.props
+	(SetTargetFramework has no PackageReference equivalent and none is needed there: NuGet's
+	own asset selection already picks the right net10.0/net11.0 lib for whichever
+	net11.0-<platform> TFM is building, the same way it does for any ordinary multi-targeted
+	package).
+	-->
+	<ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' != 'true'">
+		<ProjectReference Include="$(PathToSource)$(PathInSource)/LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT.csproj" SetTargetFramework="TargetFramework=net10.0;RuntimeIdentifier=;RuntimeIdentifiers=" />
+	</ItemGroup>
+
+	<!-- Unconditional (not gated on UsePackageReferenceModeForSamplesAndTests): the item-6
+	     pages (Pages/InitPage.xaml.cs, Pages/ChatPage.xaml.cs, Pages/ImagesPage.xaml.cs) call
+	     directly into this shared snippets library instead of re-duplicating its
+	     tensor-inference/segmentation pipelines a third time, so it is needed in both modes
+	     Confirmed live: PackageReference-mode builds failed with CS0246 ("TestUseCasesConsumers
+	     could not be found") until this moved out of the ProjectReference-only ItemGroup above. -->
+	<ItemGroup>
+		<ProjectReference Include="$(PathToSource)source/use-cases-consumers/TestUseCasesConsumers.LiteRT/TestUseCasesConsumers.LiteRT.csproj" SetTargetFramework="TargetFramework=net11.0;RuntimeIdentifier=;RuntimeIdentifiers=" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' == 'true'">
+		<PackageReference Include="$(LiteRTPackageId)" VersionOverride="$(LiteRTPackageVersion)" />
+	</ItemGroup>
+
+	<!-- libLiteRt.so needs LiteRtEnvironment.AndroidNativeLibraryDirectory set from MauiProgram.cs
+	     (see that property's doc comment): a plain [LibraryImport("LiteRt")] call does not
+	     resolve an AndroidNativeLibrary-packaged library on its own (confirmed empirically).
+	     libc++_shared.so is the NDK's C++ runtime, a DT_NEEDED dependency not part of this
+	     backend's own build output.
+
+	     ProjectReference-mode only: these paths reach directly into the sibling source
+	     project's own runtimes/ folder, which does not exist in PackageReference mode. In
+	     that mode the nupkg's own runtimes/android-*/native/*.so entries (see
+	     ../../../../source/business-domain-logic-models/LiteRT/Directory.Build.props's Pack
+	     items) are expected to flow through the .NET SDK's standard NuGet native-asset
+	     selection instead - the exact mechanism this folder's own Directory.Build.props
+	     Target (RemoveDesktopRuntimesFromAppleResolvedFiles) already relies on and documents
+	     for the Apple side. Not yet verified end to end against a real Android build in
+	     PackageReference mode (see the session report for what was and was not verified). -->
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' and '$(UsePackageReferenceModeForSamplesAndTests)' != 'true'">
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT/runtimes/android-arm/native/libLiteRt.so"><Abi>armeabi-v7a</Abi></AndroidNativeLibrary>
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT/runtimes/android-arm/native/libc++_shared.so"><Abi>armeabi-v7a</Abi></AndroidNativeLibrary>
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT/runtimes/android-arm64/native/libLiteRt.so"><Abi>arm64-v8a</Abi></AndroidNativeLibrary>
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT/runtimes/android-arm64/native/libc++_shared.so"><Abi>arm64-v8a</Abi></AndroidNativeLibrary>
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT/runtimes/android-x64/native/libLiteRt.so"><Abi>x86_64</Abi></AndroidNativeLibrary>
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT/runtimes/android-x64/native/libc++_shared.so"><Abi>x86_64</Abi></AndroidNativeLibrary>
+	</ItemGroup>
+
+</Project>

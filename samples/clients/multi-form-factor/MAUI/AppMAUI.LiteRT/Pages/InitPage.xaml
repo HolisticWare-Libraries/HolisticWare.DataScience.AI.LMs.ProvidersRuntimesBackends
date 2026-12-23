@@ -1,0 +1,61 @@
+<ContentPage x:Class="AppMAUI.LiteRT.Pages.InitPage">
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="20"
+            Spacing="12">
+
+            <Label
+                Text="Initialization smoke test"
+                Style="{StaticResource Headline}" />
+
+            <Label
+                x:Name="StatusLabel"
+                Text="Idle"
+                FontSize="20"
+                FontAttributes="Bold" />
+
+            <Label Text="Model (.tflite) -- discovered under this app's models/ folder and, when reachable, the repo's externals/models/tflite/:" />
+            <Picker
+                x:Name="ModelPicker"
+                Title="Select a model (optional)" />
+            <Button
+                Text="Rescan models/"
+                Clicked="OnRescanClicked"
+                HorizontalOptions="Start" />
+
+            <Button
+                x:Name="RunNoModelButton"
+                Text="Run -- without model loading"
+                Clicked="OnRunNoModelClicked"
+                HorizontalOptions="Fill" />
+
+            <Button
+                x:Name="RunWithModelButton"
+                Text="Run -- with model loading"
+                Clicked="OnRunWithModelClicked"
+                HorizontalOptions="Fill" />
+
+            <Label
+                Text="Known issue (2026-12-21): loading any real .tflite model on this platform segfaults the whole process (SIGSEGV in tflite::impl::InterpreterBuilder) -- confirmed via this app's own Home tab smoke test, not introduced by this page. There is no managed exception to catch; the app will quit without warning. Save nothing important before pressing this."
+                TextColor="OrangeRed"
+                FontSize="12" />
+
+            <Label Text="Log:" FontAttributes="Bold" />
+            <Editor
+                x:Name="OutputEditor"
+                IsReadOnly="True"
+                HeightRequest="360">
+                <Editor.FontFamily>
+                    <OnPlatform x:TypeArguments="x:String">
+                        <On Platform="iOS, MacCatalyst" Value="Courier" />
+                        <On Platform="Android" Value="monospace" />
+                        <On Platform="WinUI" Value="Consolas" />
+                    </OnPlatform>
+                </Editor.FontFamily>
+            </Editor>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

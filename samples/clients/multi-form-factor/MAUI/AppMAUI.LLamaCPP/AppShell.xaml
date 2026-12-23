@@ -1,0 +1,31 @@
+<Shell
+    x:Class="AppMAUI.LLamaCPP.AppShell"
+    xmlns:local="clr-namespace:AppMAUI.LLamaCPP"
+    xmlns:pages="clr-namespace:AppMAUI.LLamaCPP.Pages"
+    Title="AppMAUI.LLamaCPP">
+
+    <TabBar>
+
+        <ShellContent
+            Title="Home"
+            ContentTemplate="{DataTemplate local:MainPage}"
+            Route="MainPage" />
+
+        <ShellContent
+            Title="Init"
+            ContentTemplate="{DataTemplate pages:InitPage}"
+            Route="InitPage" />
+
+        <ShellContent
+            Title="Chat"
+            ContentTemplate="{DataTemplate pages:ChatPage}"
+            Route="ChatPage" />
+
+        <ShellContent
+            Title="TTS/STT"
+            ContentTemplate="{DataTemplate pages:TtsSttPage}"
+            Route="TtsSttPage" />
+
+    </TabBar>
+
+</Shell>

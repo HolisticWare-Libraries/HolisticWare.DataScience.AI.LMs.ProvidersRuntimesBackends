@@ -1,0 +1,162 @@
+<Project>
+    <!--
+    <Import
+        Project="$(MSBuildExtensionsPath)/$(MSBuildToolsVersion)/Microsoft.Common.props"
+        Condition="Exists('$(MSBuildExtensionsPath)/$(MSBuildToolsVersion)/Microsoft.Common.props')"
+        />
+    -->
+
+    <PropertyGroup>
+    	<PathToSource>./../../../../</PathToSource>
+    	<PathInSource>source/business-domain-logic-models/</PathInSource>
+    </PropertyGroup>
+
+    <PropertyGroup>
+    	<!--
+    	TargetFramework used to be set unconditionally here, which always wins even over a global
+    	TargetFramework property from "dotnet build/run" with an explicit framework flag, or the
+    	.NET SDK's own outer/inner cross-targeting dispatch, because this file is imported (and
+    	re-evaluated) on every pass. That silently forced every project in the repo to net11.0
+    	regardless of TargetFrameworks below or any explicit framework flag, and kept
+    	IsCrossTargetingBuild from ever activating (Microsoft.NET.Sdk's Sdk.targets only sets it
+    	when TargetFrameworks is non-empty AND TargetFramework is still empty at that point).
+
+    	_RepoRootDefaultedTargetFramework is a sentinel so a closer Directory.Build.props that
+    	wants real cross-targeting (see source/business-domain-logic-models/Directory.Build.props
+    	and samples/clients/console/Directory.Build.props) can tell "TargetFramework is net11.0
+    	because nothing else set it, safe to clear back to empty" apart from "TargetFramework is
+    	net11.0 (or net10.0) because that is what was explicitly requested or what the inner build
+    	dispatch actually asked for, must not be touched"; both look identical by value alone once
+    	this PropertyGroup finishes, so the value alone cannot disambiguate them.
+    	-->
+    	<_RepoRootDefaultedTargetFramework Condition="'$(TargetFramework)' == ''">true</_RepoRootDefaultedTargetFramework>
+    	<TargetFramework Condition="'$(TargetFramework)' == ''">net11.0</TargetFramework>
+        <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+        <ImplicitUsings>enable</ImplicitUsings>
+
+        <StructuredDataForGenAI Condition=" '$(StructuredDataForGenAI)' == '' ">enable</StructuredDataForGenAI>
+        <!--
+        Generate NRT annotations
+        <Nullable>enable</Nullable>
+        -->
+        <Nullable Condition=" '$(Nullable)' == '' ">enable</Nullable>
+
+        <!--
+        Assemblies should be deterministic
+        -->
+        <Deterministic>true</Deterministic>
+
+
+
+        <!--
+        Warnings we want to error on:
+        -->
+        <!--
+        NU5104: A stable release of a package should not have a prerelease dependency.
+        -->
+        <WarningsAsErrors>$(WarningsAsErrors)</WarningsAsErrors>
+    </PropertyGroup>
+
+    <!--
+    Rule 5 (docs/prompts/p20261219-1256-packaging/): false while no packages have been
+    produced yet (this repo's current state - output/ is empty); flip to true once the
+    business-domain-logic-models packages have actually been packed into output/ and you want
+    samples/tests to consume them via PackageReference instead of ProjectReference.
+    -->
+    <PropertyGroup>
+        <UsePackageReferenceModeForSamplesAndTests>false</UsePackageReferenceModeForSamplesAndTests>
+    </PropertyGroup>
+
+    <!--
+    Rules 4/5 (docs/prompts/p20261219-1256-packaging/): shared PackageId/Version properties
+    for every ProjectReference/PackageReference switch consumer - not just the 4 console
+    samples under samples/clients/console/, but also the 4 source/use-cases-consumers/
+    TestUseCasesConsumers.* projects and the 3 samples/clients/multi-form-factor/MAUI/
+    AppMAUI.* projects (both missed in the first implementation pass; added after an external
+    review caught the gap). Defined once here, at repo root, because it is the one common
+    ancestor all three consumer trees' own Directory.Build.props chains actually reach
+    (confirmed via path arithmetic + a real build: console -> samples/clients ->
+    samples -> here; MAUI -> samples/clients -> samples -> here; use-cases-consumers ->
+    here directly) - avoids tripling this definition across three separate files.
+    -->
+    <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+      <_PackagingDebugSuffix>.DBG</_PackagingDebugSuffix>
+    </PropertyGroup>
+
+    <!--
+    Single shared version property: pass -p:PackagingVersion=X.Y.Z to a producer pack AND
+    to a consumer build/restore and both sides move together (producer's own Version
+    property, in source/business-domain-logic-models/Directory.Build.packaging-nuget.props,
+    also now derives from this). Before this, the producer's Version and every consumer's
+    own *PackageVersion default (below) were four separate, independently-hardcoded
+    literals that could silently drift - a real gap an external review found.
+    -->
+    <PropertyGroup>
+      <PackagingVersion Condition="'$(PackagingVersion)' == ''">0.0.1</PackagingVersion>
+    </PropertyGroup>
+
+    <!--
+    "HolisticWare.AI" (not the full "HolisticWare.Core.Data.Science.ArtificialIntelligence.
+    Generative.InferenceProvidersRuntimesBackends" project-name prefix) per the user's
+    decision: this repo's full project names already exceed NuGet's hard 100-character
+    PackageId limit before any suffix (confirmed by a real `dotnet pack` failure), so the
+    producer side (source/business-domain-logic-models/Directory.Build.packaging-nuget.props)
+    uses this same short prefix - must match here too, or PackageReference mode would request
+    an id nothing actually publishes.
+    -->
+    <PropertyGroup>
+      <LiteRTPackageId Condition="'$(LiteRTPackageId)' == ''">HolisticWare.AI.LiteRT$(_PackagingDebugSuffix)</LiteRTPackageId>
+      <LiteRTDebugPackageId Condition="'$(LiteRTDebugPackageId)' == ''">HolisticWare.AI.LiteRT.Debug$(_PackagingDebugSuffix)</LiteRTDebugPackageId>
+      <LiteRTSpacePackageId Condition="'$(LiteRTSpacePackageId)' == ''">HolisticWare.AI.LiteRT.Space$(_PackagingDebugSuffix)</LiteRTSpacePackageId>
+      <LiteRTTimePackageId Condition="'$(LiteRTTimePackageId)' == ''">HolisticWare.AI.LiteRT.Time$(_PackagingDebugSuffix)</LiteRTTimePackageId>
+      <LiteRTLMPackageId Condition="'$(LiteRTLMPackageId)' == ''">HolisticWare.AI.LiteRTLM$(_PackagingDebugSuffix)</LiteRTLMPackageId>
+      <LLamaCPPPackageId Condition="'$(LLamaCPPPackageId)' == ''">HolisticWare.AI.LLamaCPP$(_PackagingDebugSuffix)</LLamaCPPPackageId>
+      <ONNXPackageId Condition="'$(ONNXPackageId)' == ''">HolisticWare.AI.ONNX$(_PackagingDebugSuffix)</ONNXPackageId>
+
+      <LiteRTPackageVersion Condition="'$(LiteRTPackageVersion)' == ''">$(PackagingVersion)</LiteRTPackageVersion>
+      <LiteRTLMPackageVersion Condition="'$(LiteRTLMPackageVersion)' == ''">$(PackagingVersion)</LiteRTLMPackageVersion>
+      <LLamaCPPPackageVersion Condition="'$(LLamaCPPPackageVersion)' == ''">$(PackagingVersion)</LLamaCPPPackageVersion>
+      <ONNXPackageVersion Condition="'$(ONNXPackageVersion)' == ''">$(PackagingVersion)</ONNXPackageVersion>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(StructuredDataForGenAI)' != 'enable' ">
+        <!--
+        BG8102: Class 'foo' has unknown base type 'foo'.
+        BG8103: Class 'foo' has invalid base type 'foo'.
+        BG8300: For constructor 'foo', could not find enclosing type 'foo'.
+        BG8400: Unexpected field type `foo` (foo).
+        BG8401: Skipping 'foo' due to a duplicate nested type name. (Java type: 'foo')
+        BG8402: Skipping 'foo' due to a duplicate field. (Java type: 'foo')
+        BG8403: Type 'foo' has a type name which matches the enclosing namespace name. See https://aka.ms/BG8403 for more information.
+        BG8501: No event name provided in 'foo'.
+        BG8502: Invalidating 'IFoo' and all its nested types because some of its interfaces were invalid.
+        BG8503: Invalidating 'IFoo' and all its nested types because some of its methods were invalid.
+        BG8504: Event name for 'foo' is invalid. A valid 'eventName' or 'argsType' can be assigned by adding a rule to the Metadata.xml transforms file.
+        BG8601: No '<package>' elements found.
+        BG8604: Could not find top ancestor type 'foo' for nested type 'foo'.
+        BG8605: The Java type 'foo' could not be found (are you missing a Java reference jar/aar or a Java binding library NuGet?)
+        BG8606: Some types or members could not be bound because referenced Java types could not be found. See the 'java-resolution-report.log' file for details.
+        BG8700: Unknown return type 'foo' for member 'foo'.
+        BG8701: Invalid return type 'foo' for member 'foo'.
+        BG8800: Unknown parameter type 'foo' for member 'foo (foo)'.
+        BG8801: Invalid parameter type 'foo' for member 'foo'.
+        BG8A00: Metadata.xml element '<foo>' matched no nodes.
+        BG8A01: Metadata.xml element '<add-node path="foo" />' matched no nodes.
+        BG8A04: Metadata.xml element '<attr path="foo" />' matched no nodes.
+        BG8B00: Unknown generic argument constraint type 'S' for member 'foo'.
+        BG8C00: Could not find base interface 'foo' for type 'foo'.
+        BG8C01: For type 'IFoo', base interface 'foo' is invalid.
+        -->
+        <NoWarn Condition=" '$(_AndroidIgnoreGeneratorWarnings)' == 'true' ">$(NoWarn);BG8102;BG8103;BG8300;BG8400;BG8401;BG8402;BG8403;BG8501;BG8502;BG8503;BG8504;BG8601;BG8604;BG8605;BG8606;BG8700;BG8701;BG8800;BG8801;BG8A00;BG8A01;BG8A04;BG8B00;BG8C00;BG8C01;nullable</NoWarn>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(StructuredDataForGenAI)' == 'enable' ">
+        <ErrorLog>./obj/$(Configuration)/$(MSBuildProjectName).sarif.json</ErrorLog>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <!--
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+        -->
+    </PropertyGroup>
+</Project>

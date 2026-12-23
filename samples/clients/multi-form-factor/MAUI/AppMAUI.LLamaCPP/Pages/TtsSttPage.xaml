@@ -1,0 +1,25 @@
+<ContentPage x:Class="AppMAUI.LLamaCPP.Pages.TtsSttPage">
+
+    <Grid
+        Padding="12"
+        RowSpacing="8"
+        RowDefinitions="Auto,*,Auto">
+
+        <Label
+            Grid.Row="0"
+            Text="TTS / STT"
+            Style="{StaticResource Headline}" />
+
+        <CarouselView
+            Grid.Row="1"
+            x:Name="TabsCarousel"
+            IndicatorView="PositionIndicator" />
+
+        <IndicatorView
+            Grid.Row="2"
+            x:Name="PositionIndicator"
+            HorizontalOptions="Center" />
+
+    </Grid>
+
+</ContentPage>

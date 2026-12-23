@@ -1,0 +1,41 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!--
+  Rules 4/5 (docs/prompts/p20261219-1256-packaging/): ProjectReference/PackageReference
+  switch, mirroring samples/clients/console/AppConsole.LiteRT's own pair. PackageId/Version
+  properties come from the repo-root Directory.Build.props (../../../Directory.Build.props).
+  -->
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' != 'true'">
+    <ProjectReference Include="../../business-domain-logic-models/LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' == 'true'">
+    <PackageReference Include="$(LiteRTPackageId)" VersionOverride="$(LiteRTPackageVersion)" />
+  </ItemGroup>
+  
+    <ItemGroup>
+      <!--
+        Cross-platform JPEG/PNG decoder used by RunTensorInferenceTest/Segmentation to decode a
+        real photo instead of a synthetic tensor. System.Drawing.Common was not an option: it
+        throws PlatformNotSupportedException off Windows since .NET 7. SixLabors.ImageSharp was
+        tried first but its current version refuses to build without a commercial license
+        ("No Six Labors license found"). Swapped for SkiaSharp (MIT-licensed, no commercial
+        restriction), which needs its native asset package per desktop OS since this is a plain
+        net11.0 console target, not a MAUI head that already bundles Skia's native libraries.
+      -->
+      <PackageReference Include="SkiaSharp" />
+      <PackageReference Include="SkiaSharp.NativeAssets.Win32" Condition="$([MSBuild]::IsOSPlatform('windows'))" />
+      <PackageReference Include="SkiaSharp.NativeAssets.macOS" Condition="$([MSBuild]::IsOSPlatform('osx'))" />
+      <PackageReference Include="SkiaSharp.NativeAssets.Linux" Condition="$([MSBuild]::IsOSPlatform('linux'))" />
+
+    </ItemGroup>
+
+
+
+</Project>

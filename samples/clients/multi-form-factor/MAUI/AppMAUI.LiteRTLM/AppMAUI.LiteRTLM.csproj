@@ -1,0 +1,125 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<!-- Override root Directory.Build.props's PathToSource: this project is one directory
+		     level deeper (samples/clients/multi-form-factor/MAUI/<app>) than the console samples
+		     (samples/clients/console/<app>) that property was tuned for. -->
+		<PathToSource>./../../../../../</PathToSource>
+
+		<TargetFrameworks>net11.0-android</TargetFrameworks>
+		<TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">$(TargetFrameworks);net11.0-ios;net11.0-maccatalyst</TargetFrameworks>
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
+
+		<!-- Required for NETSDK1047: restore has no way to pick an Android ABI without this.
+		     android-x86 is omitted: this SDK's Android workload has no CoreCLR runtime pack
+		     for it (NETSDK1181, verified during implementation). -->
+		<RuntimeIdentifiers Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+
+		<!-- Note for MacCatalyst:
+		The default runtime is maccatalyst-x64, except in Release config, in which case the default is maccatalyst-x64;maccatalyst-arm64.
+		When specifying both architectures, use the plural <RuntimeIdentifiers> instead of the singular <RuntimeIdentifier>.
+		The Mac App Store will NOT accept apps with ONLY maccatalyst-arm64 indicated;
+		either BOTH runtimes must be indicated or ONLY macatalyst-x64. -->
+		<!-- For example: <RuntimeIdentifiers>maccatalyst-x64;maccatalyst-arm64</RuntimeIdentifiers> -->
+
+		<OutputType>Exe</OutputType>
+		<RootNamespace>AppMAUI.LiteRTLM</RootNamespace>
+		<UseMaui>true</UseMaui>
+		<SingleProject>true</SingleProject>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+
+
+
+		<!-- Display name -->
+		<ApplicationTitle>AppMAUI.LiteRTLM</ApplicationTitle>
+
+		<!-- App Identifier -->
+		<ApplicationId>com.companyname.appmaui.litertlm</ApplicationId>
+
+		<!-- Versions -->
+		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+		<ApplicationVersion>1</ApplicationVersion>
+
+		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
+		<WindowsPackageType>None</WindowsPackageType>
+
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">17.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- App Icon -->
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
+
+		<!-- Splash Screen -->
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+
+		<!-- Images -->
+		<MauiImage Include="Resources\Images\*" />
+		<MauiImage Update="Resources\Images\dotnet_bot.png" BaseSize="222,185" />
+
+		<!-- Custom Fonts -->
+		<MauiFont Include="Resources\Fonts\*" />
+
+		<!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
+		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Maui.Controls" VersionOverride="$(MauiVersion)" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" VersionOverride="11.0.0" />
+	</ItemGroup>
+
+	<!--
+	Rules 4/5 (docs/prompts/p20261219-1256-packaging/): ProjectReference/PackageReference
+	switch. PackageId/Version properties come from the repo-root Directory.Build.props.
+	-->
+	<ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' != 'true'">
+		<ProjectReference Include="$(PathToSource)$(PathInSource)/LiteRTLM/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRTLM/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRTLM.csproj" SetTargetFramework="TargetFramework=net11.0;RuntimeIdentifier=;RuntimeIdentifiers=" />
+	</ItemGroup>
+
+	<!-- Unconditional (not gated on UsePackageReferenceModeForSamplesAndTests): the item-6
+	     pages (Pages/InitPage.xaml.cs, Pages/ChatPage.xaml.cs) call directly into this shared
+	     snippets library instead of re-duplicating its generate-content loop a third time, so
+	     it is needed in both modes. Confirmed live: PackageReference-mode builds failed with
+	     CS0246 ("TestUseCasesConsumers could not be found") until this moved out of the
+	     ProjectReference-only ItemGroup above. -->
+	<ItemGroup>
+		<ProjectReference Include="$(PathToSource)source/use-cases-consumers/TestUseCasesConsumers.LiteRTLM/TestUseCasesConsumers.LiteRTLM.csproj" SetTargetFramework="TargetFramework=net11.0;RuntimeIdentifier=;RuntimeIdentifiers=" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' == 'true'">
+		<PackageReference Include="$(LiteRTLMPackageId)" VersionOverride="$(LiteRTLMPackageVersion)" />
+	</ItemGroup>
+
+	<!-- android-x86 is omitted from this ItemGroup for the same reason it's omitted from
+	     RuntimeIdentifiers above: no CoreCLR runtime pack for it. arm64/arm libLiteRtLm.so were
+	     built and architecture-verified on 2026-12-09 (ELF 64-bit ARM aarch64 / ELF 32-bit ARM
+	     EABI5 respectively) after fixing a real NDK-clang-naming bug in tokenizers-cpp's own
+	     upstream CMakeLists.txt (see externals/native/overlays/LiteRT-LM/cmake/packages/tokenizers/tokenizers_patcher.cmake);
+	     x86_64 was staged in an earlier pass. None of the three have had an actual on-device/
+	     emulator runtime smoke test yet. Needs LiteRtLmEngine.AndroidNativeLibraryDirectory set
+	     from MauiProgram.cs (see that property's doc comment and AppMAUI.LLamaCPP.csproj's
+	     equivalent comment for why). libc++_shared.so is the NDK's C++ runtime, a DT_NEEDED
+	     dependency not part of this backend's own build output, staged here from each ABI's
+	     NDK sysroot (toolchains/llvm/prebuilt/<host>/sysroot/usr/lib/<abi-triple>/libc++_shared.so). -->
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' and '$(UsePackageReferenceModeForSamplesAndTests)' != 'true'">
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRTLM/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRTLM/runtimes/android-x64/native/libLiteRtLm.so"><Abi>x86_64</Abi></AndroidNativeLibrary>
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRTLM/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRTLM/runtimes/android-x64/native/libc++_shared.so"><Abi>x86_64</Abi></AndroidNativeLibrary>
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRTLM/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRTLM/runtimes/android-arm64/native/libLiteRtLm.so"><Abi>arm64-v8a</Abi></AndroidNativeLibrary>
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRTLM/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRTLM/runtimes/android-arm64/native/libc++_shared.so"><Abi>arm64-v8a</Abi></AndroidNativeLibrary>
+		<!-- libkissfft-float.so: libLiteRtLm.so's own DT_NEEDED dependency (confirmed via a real
+		     "dlopen failed: library \"libkissfft-float.so\" not found" crash on this exact arm64-v8a
+		     ABI on 2026-12-09), auto-staged by scripts/native-artifacts-deploy.cs alongside the main
+		     .so since that same pass. Only arm64-v8a has it staged so far; x86_64/armeabi-v7a need
+		     their own rebuild+redeploy first (their runtimes/ folders don't have it yet). -->
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRTLM/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRTLM/runtimes/android-arm64/native/libkissfft-float.so"><Abi>arm64-v8a</Abi></AndroidNativeLibrary>
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRTLM/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRTLM/runtimes/android-arm/native/libLiteRtLm.so"><Abi>armeabi-v7a</Abi></AndroidNativeLibrary>
+		<AndroidNativeLibrary Include="$(PathToSource)$(PathInSource)/LiteRTLM/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRTLM/runtimes/android-arm/native/libc++_shared.so"><Abi>armeabi-v7a</Abi></AndroidNativeLibrary>
+	</ItemGroup>
+
+</Project>
