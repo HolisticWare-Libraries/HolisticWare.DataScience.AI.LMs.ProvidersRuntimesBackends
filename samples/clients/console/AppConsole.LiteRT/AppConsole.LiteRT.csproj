@@ -1,0 +1,82 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../../../source/use-cases-consumers/TestUseCasesConsumers.LiteRT/TestUseCasesConsumers.LiteRT.csproj" />
+  </ItemGroup>
+
+  <!-- Rules 4/5 (docs/prompts/p20261219-1256-packaging/): default ProjectReference mode, same 4 flavors as before. -->
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' != 'true'">
+    <!--
+      SetTargetFramework is now required (mirroring AppConsole.LLamaCPP's
+      identical fix): LiteRT.csproj switched from a single <TargetFramework> to
+      multi-targeted <TargetFrameworks> (net10.0;net10.0-ios;net10.0-maccatalyst)
+      to add Apple NativeReference support. Without it, MSBuild's cross-targeting
+      discovery for this ProjectReference picks up the root Directory.Build.props's
+      unconditioned <TargetFramework>net11.0</TargetFramework> default instead of
+      consulting <TargetFrameworks>, and fails with "Project ... targets 'net11.0'.
+      It cannot be referenced by a project that targets '.NETCoreApp,Version=v10.0'."
+    -->
+    <ProjectReference
+      Include="$(PathPrefix)/LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT.csproj"
+      />
+    <ProjectReference
+      Include="$(PathPrefix)/LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT.Debug/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT.Debug.csproj"
+      />
+    <ProjectReference
+      Include="$(PathPrefix)/LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT.Space/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT.Space.csproj"
+      />
+    <ProjectReference
+      Include="$(PathPrefix)/LiteRT/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT.Time/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LiteRT.Time.csproj"
+      />
+  </ItemGroup>
+
+  <!-- Rules 4/5: opt-in PackageReference mode, same 4 flavors, Debug-aware PackageId. -->
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' == 'true'">
+    <PackageReference Include="$(LiteRTPackageId)" VersionOverride="$(LiteRTPackageVersion)" />
+    <PackageReference Include="$(LiteRTDebugPackageId)" VersionOverride="$(LiteRTPackageVersion)" />
+    <PackageReference Include="$(LiteRTSpacePackageId)" VersionOverride="$(LiteRTPackageVersion)" />
+    <PackageReference Include="$(LiteRTTimePackageId)" VersionOverride="$(LiteRTPackageVersion)" />
+  </ItemGroup>
+
+
+  <ItemGroup>
+    <!--
+    	Assets
+     		assets/Welsh_Springer_Spaniel.jpg
+       	and
+       		assets/imagenet_labels.txt
+         are copied from
+      		externals/native/LiteRT-main/LiteRT-main/litert/js/demos/mobilenetv2/static/
+
+        (Google's own official MobileNetV2 demo fixtures, Apache 2.0, already vendored in this repo).
+
+        See assets/README.md for provenance and the model card details
+
+        	(resize/crop/normalize recipe, label ordering) that make this a correct pairing for
+
+        	externals/models/tflite/litert-community__MobileNet-v2/mobilenet_v2.tflite.
+    -->
+    <None Include="assets/Welsh_Springer_Spaniel.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="assets/imagenet_labels.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!--
+    	assets/selfie_test_img.png is litert-community/MediaPipe-Selfie-Segmentation's own bundled
+        test fixture (Apache 2.0), downloaded alongside selfie_multiclass.tflite; see assets/README.md.
+    -->
+    <None Include="assets/selfie_test_img.png" CopyToOutputDirectory="PreserveNewest" />
+    <!--
+    	assets/ocr_test_text.png is a synthetic fixture generated for this repo (two lines of
+        black-on-white rendered text, known ground truth), used by OcrText.RunTest's text
+        detection/recognition test against litert-community/PP-OCRv6-Small-LiteRT.
+    -->
+    <None Include="assets/ocr_test_text.png" CopyToOutputDirectory="PreserveNewest" />
+    <!--
+    	assets/audio_sample.wav is copied from
+      		externals/native/LiteRT-LM-main/support/preprocessor/testdata/audio_sample.wav
+
+        (vendored upstream LiteRT-LM test fixture, Apache 2.0), used by
+        SpeechRecognition.RunTest's "asr" path. See assets/README.md for format/provenance.
+    -->
+    <None Include="assets/audio_sample.wav" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

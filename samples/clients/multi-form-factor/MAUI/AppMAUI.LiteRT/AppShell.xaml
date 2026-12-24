@@ -1,0 +1,30 @@
+<Shell
+    x:Class="AppMAUI.LiteRT.AppShell"
+    xmlns:local="clr-namespace:AppMAUI.LiteRT"
+    xmlns:pages="clr-namespace:AppMAUI.LiteRT.Pages"
+    Title="AppMAUI.LiteRT">
+
+    <!-- No Chat tab here: LiteRT binds the core, tokenizer-free LiteRT C API (a raw
+         tensor-in/tensor-out interpreter), which architecturally cannot run a text prompt; see
+         TestUseCasesConsumers.LiteRT/snippets/Smoke.cs's own header comment. That capability
+         lives in the sibling AppMAUI.LiteRTLM app instead. -->
+    <TabBar>
+
+        <ShellContent
+            Title="Home"
+            ContentTemplate="{DataTemplate local:MainPage}"
+            Route="MainPage" />
+
+        <ShellContent
+            Title="Init"
+            ContentTemplate="{DataTemplate pages:InitPage}"
+            Route="InitPage" />
+
+        <ShellContent
+            Title="Images"
+            ContentTemplate="{DataTemplate pages:ImagesPage}"
+            Route="ImagesPage" />
+
+    </TabBar>
+
+</Shell>

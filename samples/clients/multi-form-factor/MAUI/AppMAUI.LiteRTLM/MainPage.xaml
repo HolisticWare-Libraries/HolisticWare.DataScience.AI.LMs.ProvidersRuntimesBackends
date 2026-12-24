@@ -1,0 +1,70 @@
+﻿<ContentPage x:Class="AppMAUI.LiteRTLM.MainPage">
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="20"
+            Spacing="12">
+
+            <Label
+                Text="AppMAUI.LiteRTLM smoke test"
+                Style="{StaticResource Headline}" />
+
+            <Label
+                x:Name="StatusLabel"
+                Text="Idle"
+                FontSize="20"
+                FontAttributes="Bold" />
+
+            <Editor
+                x:Name="PlatformNoteLabel"
+                IsReadOnly="True"
+                AutoSize="TextChanges"
+                TextColor="DarkOrange"
+                IsVisible="False" />
+
+            <Label Text="Model path (.litertlm):" />
+            <Entry
+                x:Name="ModelPathEntry"
+                Placeholder="externals/models/litertlm/.../model.litertlm" />
+            <Button
+                Text="Browse..."
+                Clicked="OnBrowseModelClicked"
+                HorizontalOptions="Start" />
+            <Label
+                Text="On a simulator/emulator a repo-relative path usually isn't reachable -- push the model onto the device first, then Browse to it."
+                FontSize="12"
+                TextColor="Gray" />
+
+            <Label Text="Prompt:" />
+            <Entry x:Name="PromptEntry" />
+
+            <Button
+                x:Name="RunButton"
+                Text="Run Smoke Test"
+                Clicked="OnRunClicked"
+                HorizontalOptions="Fill" />
+
+            <Button
+                x:Name="RunToolButton"
+                Text="Run Tool Smoke Test"
+                Clicked="OnRunToolClicked"
+                HorizontalOptions="Fill" />
+
+            <Label Text="Log:" FontAttributes="Bold" />
+            <Editor
+                x:Name="OutputEditor"
+                IsReadOnly="True"
+                HeightRequest="320">
+                <Editor.FontFamily>
+                    <OnPlatform x:TypeArguments="x:String">
+                        <On Platform="iOS, MacCatalyst" Value="Courier" />
+                        <On Platform="Android" Value="monospace" />
+                        <On Platform="WinUI" Value="Consolas" />
+                    </OnPlatform>
+                </Editor.FontFamily>
+            </Editor>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

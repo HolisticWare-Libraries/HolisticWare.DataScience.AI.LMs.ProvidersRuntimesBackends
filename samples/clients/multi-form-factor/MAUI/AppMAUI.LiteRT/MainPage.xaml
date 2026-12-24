@@ -1,0 +1,46 @@
+﻿<ContentPage x:Class="AppMAUI.LiteRT.MainPage">
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="20"
+            Spacing="12">
+
+            <Label
+                Text="AppMAUI.LiteRT smoke test"
+                Style="{StaticResource Headline}" />
+
+            <Label
+                x:Name="StatusLabel"
+                Text="Idle"
+                FontSize="20"
+                FontAttributes="Bold" />
+
+            <Editor
+                IsReadOnly="True"
+                AutoSize="TextChanges"
+                Text="Tier-1 (native error path) + Tier-2 (bundled image classification) + optional Tier-3 (bundled segmentation). No text prompt: the core LiteRT API has no tokenizer/generation concept -- see AppMAUI.LiteRTLM for that." />
+
+            <Button
+                x:Name="RunButton"
+                Text="Run Smoke Test"
+                Clicked="OnRunClicked"
+                HorizontalOptions="Fill" />
+
+            <Label Text="Log:" FontAttributes="Bold" />
+            <Editor
+                x:Name="OutputEditor"
+                IsReadOnly="True"
+                HeightRequest="320">
+                <Editor.FontFamily>
+                    <OnPlatform x:TypeArguments="x:String">
+                        <On Platform="iOS, MacCatalyst" Value="Courier" />
+                        <On Platform="Android" Value="monospace" />
+                        <On Platform="WinUI" Value="Consolas" />
+                    </OnPlatform>
+                </Editor.FontFamily>
+            </Editor>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

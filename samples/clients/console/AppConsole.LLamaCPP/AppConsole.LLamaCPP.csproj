@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../../../source/use-cases-consumers/TestUseCasesConsumers.LLamaCPP/TestUseCasesConsumers.LLamaCPP.csproj" />
+  </ItemGroup>
+
+    <!-- Rules 4/5 (docs/prompts/p20261219-1256-packaging/): default ProjectReference mode. -->
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' != 'true'">
+    <ProjectReference
+      Include="$(PathToSource)$(PathInSource)/LLamaCPP/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LLamaCPP/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LLamaCPP.csproj"
+      />
+  </ItemGroup>
+
+  <!-- Rules 4/5: opt-in PackageReference mode, Debug-aware PackageId. -->
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' == 'true'">
+    <PackageReference Include="$(LLamaCPPPackageId)" VersionOverride="$(LLamaCPPPackageVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Known-ground-truth OCR test fixture, same file as AppConsole.LiteRTLM/assets/ocr_test_text.png. -->
+    <None Include="assets/ocr_test_text.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

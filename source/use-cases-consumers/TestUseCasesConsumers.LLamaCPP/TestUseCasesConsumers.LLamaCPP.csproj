@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!--
+  Rules 4/5 (docs/prompts/p20261219-1256-packaging/): ProjectReference/PackageReference
+  switch, mirroring samples/clients/console/AppConsole.LLamaCPP's own pair. PackageId/Version
+  properties come from the repo-root Directory.Build.props (../../../Directory.Build.props).
+  -->
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' != 'true'">
+    <ProjectReference Include="../../business-domain-logic-models/LLamaCPP/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LLamaCPP/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.LLamaCPP.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' == 'true'">
+    <PackageReference Include="$(LLamaCPPPackageId)" VersionOverride="$(LLamaCPPPackageVersion)" />
+  </ItemGroup>
+
+</Project>

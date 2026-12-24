@@ -1,0 +1,31 @@
+<ContentPage x:Class="AppMAUI.LiteRT.Pages.ImagesPage">
+
+    <Grid
+        Padding="12"
+        RowSpacing="8"
+        RowDefinitions="Auto,Auto,*,Auto">
+
+        <Label
+            Grid.Row="0"
+            Text="Images (LiteRT)"
+            Style="{StaticResource Headline}" />
+
+        <Label
+            Grid.Row="1"
+            Text="Fixed 2026-12-22, live-verified 2026-12-23: real .tflite model loading on this platform no longer crashes -- see the Init tab for detail."
+            TextColor="Green"
+            FontSize="11" />
+
+        <CarouselView
+            Grid.Row="2"
+            x:Name="TabsCarousel"
+            IndicatorView="PositionIndicator" />
+
+        <IndicatorView
+            Grid.Row="3"
+            x:Name="PositionIndicator"
+            HorizontalOptions="Center" />
+
+    </Grid>
+
+</ContentPage>

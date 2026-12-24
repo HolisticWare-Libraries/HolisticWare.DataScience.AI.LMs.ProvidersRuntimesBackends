@@ -1,0 +1,26 @@
+<Shell
+    x:Class="AppMAUI.LiteRTLM.AppShell"
+    xmlns:local="clr-namespace:AppMAUI.LiteRTLM"
+    xmlns:pages="clr-namespace:AppMAUI.LiteRTLM.Pages"
+    Title="AppMAUI.LiteRTLM">
+
+    <TabBar>
+
+        <ShellContent
+            Title="Home"
+            ContentTemplate="{DataTemplate local:MainPage}"
+            Route="MainPage" />
+
+        <ShellContent
+            Title="Init"
+            ContentTemplate="{DataTemplate pages:InitPage}"
+            Route="InitPage" />
+
+        <ShellContent
+            Title="Chat"
+            ContentTemplate="{DataTemplate pages:ChatPage}"
+            Route="ChatPage" />
+
+    </TabBar>
+
+</Shell>

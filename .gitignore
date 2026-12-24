@@ -3,6 +3,7 @@
 
 ## HolisticWare/Xamarin/Microsoft
 output/
+externals/models/
 
 ## HolisticWare
 **/*-packages/
@@ -374,6 +375,13 @@ tools/
 **/packages/
 src/samples/Components/**
 source/samples/Components/**
+# externals/native/overlays/ holds this repo's own hand-authored CMake overlay
+# sources (source of truth, copied onto extracted upstream trees at build
+# time), not a NuGet/Xamarin package-restore cache -- some upstream libraries
+# (e.g. LiteRT-LM) happen to name a directory "packages" in their own layout,
+# so un-ignore it there even though **/packages/ above would otherwise match.
+!externals/native/overlays/**/packages/
+!externals/native/overlays/**/packages/**
 #----------------------------------------------
 
 #----------------------------------------------
@@ -534,3 +542,29 @@ df-post.txt
 df-pre.txt
 
 **/*-packages/**
+
+#==============================================================================
+# Native cross-platform build setup (llama.cpp / LiteRT / LiteRT-LM / MNN)
+# and the build-all.sh orchestrator (externals/native/build-all.sh)
+externals/native/*.zip
+externals/native/llama.cpp-master/
+externals/native/LiteRT-main/
+externals/native/LiteRT-LM-main/
+externals/native/MNN-3.6.2/
+externals/native/build/
+externals/native/logs/
+externals/native/**/*.bak-*
+
+#==============================================================================
+# Downloaded test models (scripts/download-models.cs) -- multi-GB GGUF/
+# tflite/litertlm weights, never meant to be committed.
+externals/models/
+
+#==============================================================================
+# Timestamped backups (<file>.bak-<yyyyMMddHHmmss>), the convention used
+# repo-wide whenever a script here rewrites a file in place (e.g.
+# ApplyOverlay()/CopyArtifact() in the native-build scripts, and
+# download-models.cs's own overwrite-safety backups) -- repo-root scoped,
+# unlike the externals/native/-only rule above, since any script's rewrite
+# can produce one anywhere.
+**/*.bak-*

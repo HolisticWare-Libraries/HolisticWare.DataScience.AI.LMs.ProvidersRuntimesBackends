@@ -1,0 +1,45 @@
+<Project>
+    <!--
+    <Import
+        Project="$(MSBuildExtensionsPath)/$(MSBuildToolsVersion)/Microsoft.Common.props"
+        Condition="Exists('$(MSBuildExtensionsPath)/$(MSBuildToolsVersion)/Microsoft.Common.props')"
+        />
+    -->
+    <Import Project="../Directory.Build.props" />
+
+  <PropertyGroup>
+    <!--
+    Clear the repo-root's net11.0 default back to empty, but only when the root file was the one
+    that just applied it (see the matching _RepoRootDefaultedTargetFramework comment in
+    ../Directory.Build.props). Each LiteRT/LiteRTLM/LLamaCPP/LiteRT.Prebuilt project's own
+    Directory.Build.props imports this file (not ../business-domain-logic-models/Directory.Build.props),
+    so this is the layer that actually needs to do the clearing for them, or IsCrossTargetingBuild
+    never activates and every ProjectReference between them (and from their console samples)
+    resolves to net11.0 only. An externally-forced single TargetFramework, from an explicit
+    "dotnet build/run" framework flag or from the .NET SDK's own inner-build dispatch for this
+    very TargetFrameworks list, must survive untouched, or the inner build fails with NETSDK1241
+    (empty TargetFramework).
+    -->
+    <TargetFramework Condition="'$(_RepoRootDefaultedTargetFramework)' == 'true'"></TargetFramework>
+    <TargetFrameworks>$(TargetFrameworks);net10.0;net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
+    <TargetFrameworks>$(TargetFrameworks);net11.0;net11.0-ios;net11.0-maccatalyst</TargetFrameworks>
+  </PropertyGroup>
+
+    <PropertyGroup>
+    	<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <!--
+    Rule 3 (docs/prompts/p20261219-1256-packaging/): strip the "HolisticWare." prefix for
+    RootNamespace, e.g. HolisticWare.Core.Topic -> Core.Topic. Condition-guarded so a project
+    that sets its own explicit RootNamespace (evaluated after this file, document-order) is
+    unaffected. Confirmed to align with existing code: every .cs file checked under
+    source/business-domain-logic-models/ already uses this stripped namespace form.
+    -->
+    <PropertyGroup>
+        <RootNamespace Condition="'$(RootNamespace)' == ''">$(MSBuildProjectName.Replace("HolisticWare.", ""))</RootNamespace>
+    </PropertyGroup>
+
+</Project>
