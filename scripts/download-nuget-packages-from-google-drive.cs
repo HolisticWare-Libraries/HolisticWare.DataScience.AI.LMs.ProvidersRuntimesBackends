@@ -36,6 +36,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
@@ -99,8 +100,6 @@ string outputDir = outputOpt switch
     var o => Path.GetFullPath(Path.Combine(repoRoot, o)),
 };
 
-Directory.CreateDirectory(outputDir);
-
 Console.WriteLine($"Repo root : {repoRoot}");
 Console.WriteLine($"Output dir: {outputDir}");
 Console.WriteLine($"Folder URL: {folderUrl}");
@@ -135,10 +134,51 @@ foreach (var f in files)
 }
 Console.WriteLine();
 
+// Validate every listed name before creating anything or touching the filesystem: the Drive
+// folder's own listing supplies these names, and they were previously combined straight into
+// a destination path with no check that the result stays inside outputDir -- a rooted name or
+// one containing ".." could otherwise write (or overwrite) a file elsewhere on disk (found by
+// Codex's review, see
+// docs/prompts/p20261222-1438-scripts-download-publish-public-repo/cloud-frontier/github-copilot/MAI-Code-2-Flash/openai-codex/gpt-6-luna/r03-review-of-implementation.md).
+string normalizedOutputDirPrefix = Path.GetFullPath(outputDir) + Path.DirectorySeparatorChar;
+var invalidNames = new List<string>();
+var seenNames = new HashSet<string>(StringComparer.Ordinal);
+var duplicateNames = new List<string>();
+foreach (var f in files)
+{
+    bool isValid = !string.IsNullOrWhiteSpace(f.Name)
+        && f.Name.IndexOfAny(new[] { '/', '\\' }) < 0
+        && !Path.IsPathRooted(f.Name)
+        && Path.GetFullPath(Path.Combine(outputDir, f.Name)).StartsWith(normalizedOutputDirPrefix, StringComparison.Ordinal);
+    if (!isValid)
+    {
+        invalidNames.Add(f.Name);
+        continue;
+    }
+    if (!seenNames.Add(f.Name))
+    {
+        duplicateNames.Add(f.Name);
+    }
+}
+if (invalidNames.Count > 0 || duplicateNames.Count > 0)
+{
+    foreach (var n in invalidNames)
+    {
+        Console.Error.WriteLine($"error: refusing to use unsafe file name from the Drive listing: {n}");
+    }
+    foreach (var n in duplicateNames)
+    {
+        Console.Error.WriteLine($"error: duplicate file name in the Drive listing: {n}");
+    }
+    return 1;
+}
+
 if (dryRun)
 {
     return 0;
 }
+
+Directory.CreateDirectory(outputDir);
 
 int failures = 0;
 foreach (var f in files)
@@ -151,21 +191,46 @@ foreach (var f in files)
     }
 
     Console.WriteLine($"downloading: {f.Name} ({FormatBytes(f.Size)}) ...");
-    try
+    // Bounded retry with a short backoff for transient network failures (found by Copilot's
+    // review; see
+    // docs/prompts/p20261222-1438-scripts-download-publish-public-repo/cloud-frontier/github-copilot/MAI-Code-2-Flash/r03-review-of-claude-implementation.md,
+    // finding #7), and a ZIP-validity check after download so a same-size corrupt/HTML
+    // response isn't silently accepted as a real package (same report, findings #2/#13) --
+    // only for a file just downloaded, not the already-present fast-path skip above.
+    const int maxAttempts = 3;
+    bool succeeded = false;
+    Exception? lastError = null;
+    for (int attempt = 1; attempt <= maxAttempts && !succeeded; attempt++)
     {
-        await DownloadFileAsync(http, f, dest);
-        var actual = new FileInfo(dest).Length;
-        if (f.Size > 0 && actual != f.Size)
+        try
         {
-            Console.Error.WriteLine($"error: size mismatch for {f.Name}: expected {f.Size}, got {actual}");
-            failures++;
-            continue;
+            if (attempt > 1)
+            {
+                Console.WriteLine($"  retry {attempt}/{maxAttempts} for {f.Name} ...");
+                await Task.Delay(TimeSpan.FromSeconds(2 * (attempt - 1)));
+            }
+            await DownloadFileAsync(http, f, dest);
+            var actual = new FileInfo(dest).Length;
+            if (f.Size > 0 && actual != f.Size)
+            {
+                throw new InvalidOperationException($"size mismatch: expected {f.Size}, got {actual}");
+            }
+            if (!IsValidNupkg(dest))
+            {
+                File.Delete(dest);
+                throw new InvalidOperationException("downloaded file is not a valid .nupkg (zip) archive");
+            }
+            Console.WriteLine($"  done: {dest}");
+            succeeded = true;
         }
-        Console.WriteLine($"  done: {dest}");
+        catch (Exception ex)
+        {
+            lastError = ex;
+        }
     }
-    catch (Exception ex)
+    if (!succeeded)
     {
-        Console.Error.WriteLine($"error: failed to download {f.Name}: {ex.Message}");
+        Console.Error.WriteLine($"error: failed to download {f.Name} after {maxAttempts} attempt(s): {lastError?.Message}");
         failures++;
     }
 }
@@ -326,6 +391,22 @@ static async Task DownloadFileAsync(HttpClient http, DriveFile f, string dest)
         {
             File.Delete(tmp);
         }
+    }
+}
+
+// A .nupkg is a zip archive with at least a .nuspec entry; this doesn't validate the nuspec
+// content/package-id/version, just that the file is a real, non-empty zip rather than an
+// HTML interstitial or truncated/corrupt download that happened to land on the right size.
+static bool IsValidNupkg(string path)
+{
+    try
+    {
+        using var zip = ZipFile.OpenRead(path);
+        return zip.Entries.Count > 0;
+    }
+    catch
+    {
+        return false;
     }
 }
 
