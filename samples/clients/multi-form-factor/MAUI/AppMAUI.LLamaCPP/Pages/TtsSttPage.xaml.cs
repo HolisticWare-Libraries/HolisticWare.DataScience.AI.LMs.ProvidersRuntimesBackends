@@ -34,20 +34,48 @@ public partial class TtsSttPage : ContentPage
             statusLabel.TextColor = Colors.Gray;
             resultLabel.Text = string.Empty;
 
-            string text = string.IsNullOrWhiteSpace(textEntry.Text) ? "Hello from llama dot cpp text to speech." : textEntry.Text;
-            string outputPath = Path.Combine(FileSystem.Current.CacheDirectory, "tts-output.wav");
-            string? repoRoot = RepoRoot.Find(AppContext.BaseDirectory);
-            string backbonePath = ResolveModelPath(repoRoot, "externals/models/gguf/ggml-org__Soprano-1.1-80M-GGUF/Soprano-1.1-80M-Q8_0.gguf");
-            string mmprojPath = ResolveModelPath(repoRoot, "externals/models/gguf/ggml-org__Soprano-1.1-80M-GGUF/mmproj-Soprano-1.1-80M-F16.gguf");
+            // [overlay fix, 2026-12-23] try/finally so an exception (e.g. the DllNotFoundException
+            // for mtmd an independent review hit live) cannot leave Synthesize disabled for the
+            // rest of the page's lifetime -- same "Async UI Exceptions and State Restoration"
+            // finding as the other pages' handlers.
+            try
+            {
+                string text = string.IsNullOrWhiteSpace(textEntry.Text) ? "Hello from llama dot cpp text to speech." : textEntry.Text;
+                string outputPath = Path.Combine(FileSystem.Current.CacheDirectory, "tts-output.wav");
 
-            string[] args = [backbonePath, mmprojPath, text, outputPath];
-            string log = await Task.Run(() => ConsoleCapture.Run(() => Tts.RunTest(args)));
+                // [overlay fix, 2026-12-23] outputPath is a fixed name reused on every run -- if
+                // Tts.RunTest fails or throws before writing a new file, the PASS check below used
+                // to see a leftover file from a previous *successful* run and report PASS for a
+                // run that actually failed (the independent review's "TTS stale-output false-PASS"
+                // finding). Delete any previous output first so a failed run can only see "no
+                // file", never someone else's old success.
+                if (File.Exists(outputPath))
+                {
+                    File.Delete(outputPath);
+                }
 
-            bool success = File.Exists(outputPath) && new FileInfo(outputPath).Length > 44;
-            statusLabel.Text = success ? "PASS" : "FAIL";
-            statusLabel.TextColor = success ? Colors.Green : Colors.Red;
-            resultLabel.Text = success ? $"Saved to: {outputPath}" : log;
-            synthesizeButton.IsEnabled = true;
+                string? repoRoot = RepoRoot.Find(AppContext.BaseDirectory);
+                string backbonePath = ResolveModelPath(repoRoot, "externals/models/gguf/ggml-org__Soprano-1.1-80M-GGUF/Soprano-1.1-80M-Q8_0.gguf");
+                string mmprojPath = ResolveModelPath(repoRoot, "externals/models/gguf/ggml-org__Soprano-1.1-80M-GGUF/mmproj-Soprano-1.1-80M-F16.gguf");
+
+                string[] args = [backbonePath, mmprojPath, text, outputPath];
+                string log = await Task.Run(() => ConsoleCapture.Run(() => Tts.RunTest(args)));
+
+                bool success = File.Exists(outputPath) && new FileInfo(outputPath).Length > 44;
+                statusLabel.Text = success ? "PASS" : "FAIL";
+                statusLabel.TextColor = success ? Colors.Green : Colors.Red;
+                resultLabel.Text = success ? $"Saved to: {outputPath}" : log;
+            }
+            catch (Exception ex)
+            {
+                statusLabel.Text = "FAIL (exception)";
+                statusLabel.TextColor = Colors.Red;
+                resultLabel.Text = $"FAIL: unhandled exception: {ex}";
+            }
+            finally
+            {
+                synthesizeButton.IsEnabled = true;
+            }
         };
 
         return new VerticalStackLayout

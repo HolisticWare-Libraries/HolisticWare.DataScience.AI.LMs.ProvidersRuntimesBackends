@@ -73,19 +73,41 @@ public partial class InitPage : ContentPage
         StatusLabel.Text = "Running...";
         StatusLabel.TextColor = Colors.Gray;
 
-        string modelPath = _models[selectedIndex].Path;
-        const string prompt = "What is the capital of France?";
-        (bool success, string message) = await Task.Run(() => Model.RunOne(modelPath, prompt));
+        // [overlay fix, 2026-12-23] try/finally: unlike AppMAUI.LiteRT's Smoke.RunTest (wrapped
+        // in ConsoleCapture.Run, which already catches exceptions), Model.RunOne is awaited
+        // directly here -- an exception from it used to propagate straight out of this async void
+        // handler, skipping SetButtonsEnabled(true) and leaving both buttons disabled for the
+        // rest of the page's lifetime. Addresses the independent review's "Async UI Exceptions
+        // and State Restoration" finding.
+        try
+        {
+            string modelPath = _models[selectedIndex].Path;
+            const string prompt = "What is the capital of France?";
+            (bool success, string message) = await Task.Run(() => Model.RunOne(modelPath, prompt));
 
-        StatusLabel.Text = success ? "PASS (with model)" : "FAIL (with model)";
-        StatusLabel.TextColor = success ? Colors.Green : Colors.Red;
-        OutputEditor.Text = $"Model: {modelPath}\nPrompt: {prompt}\n\n{message}";
-        SetButtonsEnabled(true);
+            StatusLabel.Text = success ? "PASS (with model)" : "FAIL (with model)";
+            StatusLabel.TextColor = success ? Colors.Green : Colors.Red;
+            OutputEditor.Text = $"Model: {modelPath}\nPrompt: {prompt}\n\n{message}";
+        }
+        catch (Exception ex)
+        {
+            StatusLabel.Text = "FAIL (exception)";
+            StatusLabel.TextColor = Colors.Red;
+            OutputEditor.Text = $"FAIL: unhandled exception: {ex}";
+        }
+        finally
+        {
+            SetButtonsEnabled(true);
+        }
     }
 
     private void SetButtonsEnabled(bool enabled)
     {
         RunNoModelButton.IsEnabled = enabled;
-        RunWithModelButton.IsEnabled = enabled;
+        // Never re-enable the known-crashing button on an affected platform (it starts disabled
+        // in the constructor for exactly that reason) -- this handler cannot normally run there
+        // since a disabled button doesn't raise Clicked, but keep the invariant explicit rather
+        // than relying on that alone.
+        RunWithModelButton.IsEnabled = enabled && !s_knownCrashingPlatform;
     }
 }

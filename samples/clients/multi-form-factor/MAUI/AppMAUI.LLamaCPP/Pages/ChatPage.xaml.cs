@@ -44,10 +44,27 @@ public partial class ChatPage : ContentPage
         // context is kept across sends) -- Model.RunOne's existing contract, same one-shot
         // pattern MainPage.xaml.cs's own Run button already uses. A real multi-turn session
         // would need a persistent LlamaContext kept alive across sends, which is a larger
-        // change than this page's scope.
-        (bool success, string message) = await Task.Run(() => Model.RunOne(modelPath, prompt));
-        AppendMessage(success ? ExtractResponse(message) : message, isUser: false);
-        SendButton.IsEnabled = true;
+        // change than this page's scope. (See Header.Text in the .xaml -- independent review
+        // finding "Chat Is Not Persistent or Multi-Turn".)
+        //
+        // [overlay fix, 2026-12-23] try/finally: Model.RunOne is awaited directly -- an exception
+        // from it used to propagate straight out of this async void handler, skipping
+        // SendButton.IsEnabled = true and leaving Send disabled for the rest of the page's
+        // lifetime. Addresses the independent review's "Async UI Exceptions and State
+        // Restoration" finding.
+        try
+        {
+            (bool success, string message) = await Task.Run(() => Model.RunOne(modelPath, prompt));
+            AppendMessage(success ? ExtractResponse(message) : message, isUser: false);
+        }
+        catch (Exception ex)
+        {
+            AppendMessage($"FAIL: unhandled exception: {ex}", isUser: false);
+        }
+        finally
+        {
+            SendButton.IsEnabled = true;
+        }
     }
 
     private static string ExtractResponse(string message)

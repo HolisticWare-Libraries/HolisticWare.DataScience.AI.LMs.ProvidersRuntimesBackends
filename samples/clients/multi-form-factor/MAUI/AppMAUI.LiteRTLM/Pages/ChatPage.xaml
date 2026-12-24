@@ -64,12 +64,12 @@
 
         <Label
             Grid.Row="0"
-            Text="Prompt / Chat"
+            Text="Prompt (single-turn, no history)"
             Style="{StaticResource Headline}" />
 
         <Label
             Grid.Row="1"
-            Text="Known issue (2026-12-21): sending a message loads a real .litertlm model, which segfaults the whole process on iOS/MacCatalyst -- see the Init tab for detail. Send is disabled on those platforms until a fixed native binary is deployed."
+            Text="Each send reloads the model fresh and answers only the latest prompt -- no context carries over between sends. Known issue (2026-12-21): sending a message loads a real .litertlm model, which segfaults the whole process on iOS/MacCatalyst -- see the Init tab for detail. Send is disabled on those platforms until a fixed native binary is deployed."
             TextColor="OrangeRed"
             FontSize="11" />
 
