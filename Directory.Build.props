@@ -57,6 +57,9 @@
         <WarningsAsErrors>$(WarningsAsErrors)</WarningsAsErrors>
     </PropertyGroup>
 
+    <PropertyGroup>
+        <LibrariesInPreview>true</LibrariesInPreview>
+    </PropertyGroup>
     <!--
     Rule 5 (docs/prompts/p20261219-1256-packaging/): false while no packages have been
     produced yet (this repo's current state - output/ is empty); flip to true once the
@@ -67,6 +70,41 @@
         <UsePackageReferenceModeForSamplesAndTests>false</UsePackageReferenceModeForSamplesAndTests>
     </PropertyGroup>
 
+    <!--
+    <PropertyGroup>
+        <PackageId Condition="'$(PackageId)' == ''">$(MSBuildProjectName)</PackageId>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(Configuration)'=='Debug'">
+        <PackageId>$(PackageId).DBG</PackageId>
+    </PropertyGroup>
+    -->
+
+    <PropertyGroup>
+        <Version>0.0.1</Version>
+        <VersionPrefix>$(Version)</VersionPrefix>
+        <PackageVersion>$(Version)</PackageVersion>
+        <!--
+        VersionSuffix - For debugging and local GitHub feed. Day-granularity (not
+        yyyyMMddHHmm): a grammar's nuspec dependency on Core (or on another grammar, via
+        ProjectReference) is resolved by re-evaluating the referenced project's own
+        PackageVersion at pack time, independently per project. Minute-granularity made that
+        resolve to a different literal VersionSuffix for every project packed in a different
+        minute, so a grammar packed one minute after Core depended on a Core version that
+        never actually got published (NU1102 on restore) - confirmed by a real multi-package
+        restore attempt. Day-granularity keeps every package from the same build day on one
+        shared version string, which is enough for any single local/CI pack session.
+        -->
+        <VersionSuffix>alpha-$([System.DateTime]::Now.ToString('yyyyMMdd'))</VersionSuffix>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(LibrariesInPreview)' == 'true'">
+        <PackageVersion>$(Version)-$(VersionSuffix)</PackageVersion>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(LibrariesInPreview)' == 'false'">
+        <PackageVersion>$(Version)</PackageVersion>
+    </PropertyGroup>
     <!--
     Rules 4/5 (docs/prompts/p20261219-1256-packaging/): shared PackageId/Version properties
     for every ProjectReference/PackageReference switch consumer - not just the 4 console
@@ -92,7 +130,7 @@
     literals that could silently drift - a real gap an external review found.
     -->
     <PropertyGroup>
-      <PackagingVersion Condition="'$(PackagingVersion)' == ''">0.0.1</PackagingVersion>
+      <PackagingVersion Condition="'$(PackagingVersion)' == ''">$(PackageVersion)</PackagingVersion>
     </PropertyGroup>
 
     <!--
@@ -112,11 +150,24 @@
       <LiteRTLMPackageId Condition="'$(LiteRTLMPackageId)' == ''">HolisticWare.AI.LiteRTLM$(_PackagingDebugSuffix)</LiteRTLMPackageId>
       <LLamaCPPPackageId Condition="'$(LLamaCPPPackageId)' == ''">HolisticWare.AI.LLamaCPP$(_PackagingDebugSuffix)</LLamaCPPPackageId>
       <ONNXPackageId Condition="'$(ONNXPackageId)' == ''">HolisticWare.AI.ONNX$(_PackagingDebugSuffix)</ONNXPackageId>
+      <!--
+      MNN mirrors LiteRT's 4-separate-PackageId shape (not LLamaCPP's single-id one): its own
+      console sample (AppConsole.MNN) references all 4 flavor projects at once (a "flavor"
+      runtime switch), same as AppConsole.LiteRT does, so PackageReference mode needs all 4
+      ids too - confirmed against a real `dotnet pack` of each flavor producing exactly these
+      PackageIds (source/business-domain-logic-models/Directory.Build.packaging-nuget.props's
+      MSBuildProjectName-prefix-replace logic, same mechanism as every other backend here).
+      -->
+      <MNNPackageId Condition="'$(MNNPackageId)' == ''">HolisticWare.AI.MNN$(_PackagingDebugSuffix)</MNNPackageId>
+      <MNNDebugPackageId Condition="'$(MNNDebugPackageId)' == ''">HolisticWare.AI.MNN.Debug$(_PackagingDebugSuffix)</MNNDebugPackageId>
+      <MNNSpacePackageId Condition="'$(MNNSpacePackageId)' == ''">HolisticWare.AI.MNN.Space$(_PackagingDebugSuffix)</MNNSpacePackageId>
+      <MNNTimePackageId Condition="'$(MNNTimePackageId)' == ''">HolisticWare.AI.MNN.Time$(_PackagingDebugSuffix)</MNNTimePackageId>
 
       <LiteRTPackageVersion Condition="'$(LiteRTPackageVersion)' == ''">$(PackagingVersion)</LiteRTPackageVersion>
       <LiteRTLMPackageVersion Condition="'$(LiteRTLMPackageVersion)' == ''">$(PackagingVersion)</LiteRTLMPackageVersion>
       <LLamaCPPPackageVersion Condition="'$(LLamaCPPPackageVersion)' == ''">$(PackagingVersion)</LLamaCPPPackageVersion>
       <ONNXPackageVersion Condition="'$(ONNXPackageVersion)' == ''">$(PackagingVersion)</ONNXPackageVersion>
+      <MNNPackageVersion Condition="'$(MNNPackageVersion)' == ''">$(PackagingVersion)</MNNPackageVersion>
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(StructuredDataForGenAI)' != 'enable' ">

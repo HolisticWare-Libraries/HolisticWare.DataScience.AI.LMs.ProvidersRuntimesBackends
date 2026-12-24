@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Rules 4/5 (docs/prompts/p20261219-1256-packaging/): default ProjectReference mode, all 4
+    MNN flavor projects, same shape as AppConsole.LiteRT's own 4-flavor block (not
+    AppConsole.LLamaCPP's single-flavor one): referencing all 4 (not just balanced) is what
+    lets Program.cs's "flavor" option actually pick among them at runtime - each flavor is its
+    own namespace/assembly with its own runtimes/osx-arm64/native/ payload, filenames already
+    unique across flavors (unsuffixed for balanced, -time/-space/-debug suffixed for the
+    others), so referencing all 4 here copies all of them into one output folder without
+    collisions. See Program.cs's own comment for why `dynamic` is used to call through
+    whichever one is selected.
+  -->
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' != 'true'">
+    <ProjectReference
+      Include="$(PathToSource)$(PathInSource)/MNN/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.MNN/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.MNN.csproj"
+      />
+    <ProjectReference
+      Include="$(PathToSource)$(PathInSource)/MNN/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.MNN.Time/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.MNN.Time.csproj"
+      />
+    <ProjectReference
+      Include="$(PathToSource)$(PathInSource)/MNN/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.MNN.Space/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.MNN.Space.csproj"
+      />
+    <ProjectReference
+      Include="$(PathToSource)$(PathInSource)/MNN/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.MNN.Debug/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.MNN.Debug.csproj"
+      />
+  </ItemGroup>
+
+  <!-- Rules 4/5: opt-in PackageReference mode, same 4 flavors, Debug-aware PackageId. -->
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' == 'true'">
+    <PackageReference Include="$(MNNPackageId)" VersionOverride="$(MNNPackageVersion)" />
+    <PackageReference Include="$(MNNDebugPackageId)" VersionOverride="$(MNNPackageVersion)" />
+    <PackageReference Include="$(MNNSpacePackageId)" VersionOverride="$(MNNPackageVersion)" />
+    <PackageReference Include="$(MNNTimePackageId)" VersionOverride="$(MNNPackageVersion)" />
+  </ItemGroup>
+
+</Project>

@@ -26,9 +26,10 @@ using System.Text.Json.Serialization;
 using Spectre.Console;
 
 /*
-    Downloads test models for this repo's four inference backends --
+    Downloads test models for this repo's inference backends --
     llama.cpp (GGUF), LiteRT (.tflite), LiteRT-LM (.litertlm), ONNX Runtime
-    (.onnx) -- from Hugging Face into externals/models/<bucket>/<owner>__<repo>/<file>.
+    (.onnx), MNN (taobao-mnn's multi-file llm.mnn bundles) -- from Hugging
+    Face into externals/models/<bucket>/<owner>__<repo>/<file>.
 
     See docs/prompts/p20261202-1707-download-models/claude-code-sonnet-5/20261202-download-models-script-gaps-report.md for the
     full model-availability analysis behind the seed table below: several
@@ -172,6 +173,26 @@ List<ModelEntry> catalog = new()
     new("ppocrv6-small-rec-onnx", "PaddlePaddle/PP-OCRv6_small_rec_onnx", "onnx",
         new[] { ".onnx", ".yml" }, new[] { "inference.onnx", "inference.yml" }, Gated: false, Large: false, ExpectMultiple: true,
         Note: "Text-recognition half of the pair above. This repo does not ship a standalone character-dictionary file (unlike the LiteRT variant's characters.json) -- its CTC vocabulary is embedded inline in inference.yml's PostProcess.character_dict instead (confirmed via direct fetch: inference.yml here is 150KB, versus ~0.9KB for the det model's, because of this). OcrText.cs reuses the already-downloaded litert-community/PP-OCRv6-Small-LiteRT characters.json rather than parsing YAML for this, since that LiteRT repo's own HF metadata declares PaddlePaddle/PP-OCRv6_small_rec_safetensors as its base_model -- the same safetensors lineage this ONNX export is converted from -- and the class count was confirmed to match empirically before relying on it (see OcrText.cs's header comment)."),
+
+    // ---- mnn/ (MNN) ----
+    // Both entries already downloaded by hand and validated end to end
+    // (real builds, real streamed text generation) against the new
+    // mnn_llm_c_api shim -- see docs/prompts/p20261224-1450-MNN-bindings-
+    // native-build/cloud-frontier/anthropic-claude-code/sonnet-5/. A
+    // taobao-mnn model bundle is NOT self-contained the way a .gguf is: it
+    // ships as several sibling files (a small llm_config.json/config.json
+    // pair, the llm.mnn graph + llm.mnn.weight + llm.mnn.json, a tokenizer
+    // file, and an embeddings_bf16.bin) that must all be downloaded
+    // together -- same shape as the onnx/ bucket above, not gguf/litertlm's
+    // single-file convention.
+    new("smollm2-135m-instruct-mnn", "taobao-mnn/SmolLM2-135M-Instruct-MNN", "mnn",
+        new[] { ".json", ".mnn", ".weight", ".txt", ".bin" }, Patterns: null,
+        Gated: false, Large: false, ExpectMultiple: true,
+        Note: "Smallest MNN-LLM bundle available from taobao-mnn -- picked first to prove the whole native pipeline (build + shim + real generation) cheaply before trying a larger model. Confirmed exactly 7 files match: config.json, llm_config.json, llm.mnn, llm.mnn.json, llm.mnn.weight, tokenizer.txt, embeddings_bf16.bin. Its ChatMessages-based chat template renders as the raw unwrapped user message (not the <|im_start|>/<|im_end|> wrapping dump_config() shows as this model's own configured prompt_template) and mnn_llm_response_chat_stream produces no streamed output for it, while the plain string-prompt path (mnn_llm_response_stream) works correctly -- confirmed not a shim bug (reproduced on a fresh handle, single message) and confirmed NOT general by cross-testing qwen2.5-0.5b-instruct-mnn below, which renders and streams chat responses correctly. Root cause not yet isolated past 'this specific model export' -- treat ChatMessages-based multi-turn chat on this bundle as unsupported until that is understood."),
+    new("qwen2.5-0.5b-instruct-mnn", "taobao-mnn/Qwen2.5-0.5B-Instruct-MNN", "mnn",
+        new[] { ".json", ".mnn", ".weight", ".mtok", ".bin" }, Patterns: null,
+        Gated: false, Large: false, ExpectMultiple: true,
+        Note: "Second MNN-LLM bundle, used to confirm the ChatMessages/chat-template anomaly seen on smollm2-135m-instruct-mnn (above) is model-specific, not a general MNN or shim limitation: both apply_chat_template_messages() (full <|im_start|>system/user/assistant<|im_end|> rendering) and mnn_llm_response_chat_stream (real streamed answers, e.g. a correct '2+2 equals 4...' reply) work correctly on this model. Resolves to 9 files, not 7 -- this repo also ships export_args.json and refresh_metadata.json alongside the usual config.json/llm_config.json/llm.mnn.json trio, all caught by the shared '.json' extension match (same incidental-match situation as this file's own onnx bucket entries, e.g. qwen2.5-1.5b-instruct-onnx's quantize_config.json note above); harmless small metadata files, left as-is rather than special-cased. Also includes llm.mnn, llm.mnn.weight, tokenizer.mtok (a different tokenizer file format/extension than smollm2-135m-instruct-mnn's tokenizer.txt -- both are this bundle's own tokenizer, just packaged differently per model), and embeddings_bf16.bin."),
 
     // ---- Deliberately omitted (see docs/prompts/p20261202-1707-download-models/claude-code-sonnet-5/20261202-download-models-script-gaps-report.md) ----
     // FastVLM 0.5B (gguf)    -- no general-purpose GGUF (only SpacemiT hardware-specific); CoreML/MLX only otherwise.

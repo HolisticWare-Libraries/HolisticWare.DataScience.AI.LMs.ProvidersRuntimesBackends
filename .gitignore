@@ -544,12 +544,13 @@ df-pre.txt
 **/*-packages/**
 
 #==============================================================================
-# Native cross-platform build setup (llama.cpp / LiteRT / LiteRT-LM)
+# Native cross-platform build setup (llama.cpp / LiteRT / LiteRT-LM / MNN)
 # and the build-all.sh orchestrator (externals/native/build-all.sh)
 externals/native/*.zip
 externals/native/llama.cpp-master/
 externals/native/LiteRT-main/
 externals/native/LiteRT-LM-main/
+externals/native/MNN-3.6.2/
 externals/native/build/
 externals/native/logs/
 externals/native/**/*.bak-*

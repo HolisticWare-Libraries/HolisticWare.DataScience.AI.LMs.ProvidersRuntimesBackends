@@ -142,7 +142,12 @@ Console.WriteLine();
 // docs/prompts/p20261222-1438-scripts-download-publish-public-repo/cloud-frontier/github-copilot/MAI-Code-2-Flash/openai-codex/gpt-6-luna/r03-review-of-implementation.md).
 string normalizedOutputDirPrefix = Path.GetFullPath(outputDir) + Path.DirectorySeparatorChar;
 var invalidNames = new List<string>();
-var seenNames = new HashSet<string>(StringComparer.Ordinal);
+// OrdinalIgnoreCase, not Ordinal: two Drive entries differing only by case (e.g. "Foo.nupkg"
+// and "foo.nupkg") are distinct here but would collide on the case-insensitive filesystems
+// this writes to by default (macOS, Windows) -- one would silently overwrite the other instead
+// of being caught as a duplicate (found by Codex's review, see
+// docs/prompts/p20261222-1438-scripts-download-publish-public-repo/cloud-frontier/openai-codex/gpt-6-luna/r02.md).
+var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 var duplicateNames = new List<string>();
 foreach (var f in files)
 {
@@ -184,7 +189,10 @@ int failures = 0;
 foreach (var f in files)
 {
     string dest = Path.Combine(outputDir, f.Name);
-    if (!force && File.Exists(dest) && f.Size > 0 && new FileInfo(dest).Length == f.Size)
+    // Also require IsValidNupkg, not just a size match: a same-size file that is corrupt (or an
+    // HTML interstitial that happened to land on the right byte count) was previously trusted
+    // and never re-fetched (found by Codex's review, same report as above).
+    if (!force && File.Exists(dest) && f.Size > 0 && new FileInfo(dest).Length == f.Size && IsValidNupkg(dest))
     {
         Console.WriteLine($"skip (already present, size matches): {f.Name}");
         continue;
@@ -209,17 +217,13 @@ foreach (var f in files)
                 Console.WriteLine($"  retry {attempt}/{maxAttempts} for {f.Name} ...");
                 await Task.Delay(TimeSpan.FromSeconds(2 * (attempt - 1)));
             }
+            // Validation now happens inside DownloadFileAsync, on the temp file, before it is
+            // moved into dest -- a size mismatch or invalid archive used to be detected only
+            // after the temp file had already been moved into the final destination, so a
+            // failed final attempt could leave a corrupt file sitting at dest (which other
+            // tooling, e.g. deploy-to-public-repo.cs, would then see as "present" and trust)
+            // (found by Codex's review, same report as above).
             await DownloadFileAsync(http, f, dest);
-            var actual = new FileInfo(dest).Length;
-            if (f.Size > 0 && actual != f.Size)
-            {
-                throw new InvalidOperationException($"size mismatch: expected {f.Size}, got {actual}");
-            }
-            if (!IsValidNupkg(dest))
-            {
-                File.Delete(dest);
-                throw new InvalidOperationException("downloaded file is not a valid .nupkg (zip) archive");
-            }
             Console.WriteLine($"  done: {dest}");
             succeeded = true;
         }
@@ -351,8 +355,12 @@ static byte[] UnescapeJsLiteral(string raw)
 }
 
 // Streams straight to a temp file next to the destination (never buffers a multi-hundred-MB
-// body in memory) and only renames into place once complete, matching the atomic-move
-// convention already used by scripts/native-artifacts-deploy.cs.
+// body in memory), validates that temp file (size + nupkg-validity) BEFORE moving it into
+// place, and only then renames into place -- so a bad download can never create or overwrite
+// dest with corrupt content; dest is left exactly as it was (absent, or whatever previously
+// valid content was already there) on failure (found by Codex's review, see
+// docs/prompts/p20261222-1438-scripts-download-publish-public-repo/cloud-frontier/openai-codex/gpt-6-luna/r02.md,
+// "a failed download can leave a bad file in output/").
 static async Task DownloadFileAsync(HttpClient http, DriveFile f, string dest)
 {
     string tmp = dest + ".part-" + Guid.NewGuid().ToString("N");
@@ -383,6 +391,16 @@ static async Task DownloadFileAsync(HttpClient http, DriveFile f, string dest)
             await SaveToFileAsync(resp, tmp);
         }
 
+        var actual = new FileInfo(tmp).Length;
+        if (f.Size > 0 && actual != f.Size)
+        {
+            throw new InvalidOperationException($"size mismatch: expected {f.Size}, got {actual}");
+        }
+        if (!IsValidNupkg(tmp))
+        {
+            throw new InvalidOperationException("downloaded file is not a valid .nupkg (zip) archive");
+        }
+
         File.Move(tmp, dest, overwrite: true);
     }
     finally
@@ -394,15 +412,18 @@ static async Task DownloadFileAsync(HttpClient http, DriveFile f, string dest)
     }
 }
 
-// A .nupkg is a zip archive with at least a .nuspec entry; this doesn't validate the nuspec
-// content/package-id/version, just that the file is a real, non-empty zip rather than an
-// HTML interstitial or truncated/corrupt download that happened to land on the right size.
+// A .nupkg is a zip archive with at least one .nuspec entry; this doesn't validate the nuspec
+// content/package-id/version, just that the file is a real zip containing a .nuspec rather
+// than an HTML interstitial, a truncated/corrupt download that happened to land on the right
+// size, or some other non-package zip (tightened from "any nonempty zip" to actually require a
+// .nuspec entry, matching what this check always claimed to do -- found by Codex's review, same
+// report as above).
 static bool IsValidNupkg(string path)
 {
     try
     {
         using var zip = ZipFile.OpenRead(path);
-        return zip.Entries.Count > 0;
+        return zip.Entries.Any(e => e.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase));
     }
     catch
     {
