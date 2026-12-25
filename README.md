@@ -1,6 +1,22 @@
 # HolisticWare.DataScience.AI.LMs.ProvidersRuntimesBackends
 
 
+*   status
+
+    *   currently samples only
+
+        *   Console
+
+        *   MAUI
+
+    *   nugets ust be downloaded with script
+
+        scripts/download-nuget-packages-from-google-drive.cs
+
+    *   models must be downloaded with script
+
+        scripts/download-models.cs
+
 *   purpose/mission
 
     *   C/C++ native PInvoke bindings of ML (DL, LLM) runtimes for .NET including MAUI
