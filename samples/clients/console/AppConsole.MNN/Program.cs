@@ -21,6 +21,7 @@ const string DefaultPrompt = "What is the capital of France?";
 string[] validFlavors = ["balanced", "time", "space", "debug"];
 
 string flavor = "balanced";
+bool chatMode = false;
 List<string> positional = [];
 for (int i = 0; i < args.Length; i++)
 {
@@ -31,6 +32,10 @@ for (int i = 0; i < args.Length; i++)
     else if (args[i].StartsWith("--flavor=", StringComparison.OrdinalIgnoreCase))
     {
         flavor = args[i]["--flavor=".Length..].ToLowerInvariant();
+    }
+    else if (string.Equals(args[i], "--chat", StringComparison.OrdinalIgnoreCase))
+    {
+        chatMode = true;
     }
     else
     {
@@ -55,9 +60,18 @@ configPath = Path.GetFullPath(configPath);
 if (!File.Exists(configPath))
 {
     Console.WriteLine($"FAIL: MNN config.json not found at '{configPath}'.");
-    Console.WriteLine("Usage: AppConsole.MNN [--flavor balanced|time|space|debug] [configPath] [prompt]");
+    Console.WriteLine("Usage: AppConsole.MNN [--flavor balanced|time|space|debug] [--chat] [configPath] [prompt]");
     Console.WriteLine("Run scripts/download-models.cs --format mnn first if externals/models/mnn/ is empty.");
     return 1;
+}
+
+// --chat: multi-turn ChatMessages use case (mnn_llm_response_chat_stream /
+// apply_chat_template_messages), via TestUseCasesConsumers.MNN's Chat snippet -- always the
+// balanced flavor, since this exercises a use case, not the native-profile matrix; see
+// TestUseCasesConsumers.MNN/snippets/Chat.cs's header comment for why.
+if (chatMode)
+{
+    return TestUseCasesConsumers.MNN.Chat.RunTest(configPath);
 }
 
 dynamic engine;

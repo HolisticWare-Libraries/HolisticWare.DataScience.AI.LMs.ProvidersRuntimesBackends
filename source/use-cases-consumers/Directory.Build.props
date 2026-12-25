@@ -1,4 +1,22 @@
 <Project>
     <Import Project="../../Directory.Build.props" />
 
+    <!--
+    Found while wiring TestUseCasesConsumers.MNN into scripts/run-dotnet-samples-console.sh
+    (docs/prompts/p20261224-1450-MNN-bindings-native-build/cloud-frontier/openai-codex/
+    gpt-6-luna/r02.md): this file never had the TargetFramework-clearing treatment that
+    samples/clients/console/Directory.Build.props already applies (see that file's own comment
+    for the full reasoning), so every project under source/use-cases-consumers/ inherited the
+    repo root's net11.0 sentinel default as a real, un-clearable TargetFramework and could never
+    multi-target net10.0 even by declaring TargetFrameworks itself, unlike the AppConsole.*
+    samples that reference them. Existing TestUseCasesConsumers.*.csproj files each hardcode
+    their own single net11.0 TargetFramework directly, so this change does not alter their
+    behavior (their own later, explicit property still wins); it only unblocks a project, like
+    TestUseCasesConsumers.MNN, that relies on this file's default instead.
+    -->
+    <PropertyGroup>
+      <TargetFramework Condition="'$(_RepoRootDefaultedTargetFramework)' == 'true'"></TargetFramework>
+      <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+    </PropertyGroup>
+
 </Project>

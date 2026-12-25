@@ -1,6 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
+    Unconditional, same as AppConsole.ONNX's TestUseCasesConsumers.ONNX reference: the
+    multi-turn chat use case (Chat.cs) lives in TestUseCasesConsumers.MNN, not in this app or
+    the 4 flavor projects below, regardless of which reference mode those use.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../../../../source/use-cases-consumers/TestUseCasesConsumers.MNN/TestUseCasesConsumers.MNN.csproj" />
+  </ItemGroup>
+
+  <!--
     Rules 4/5 (docs/prompts/p20261219-1256-packaging/): default ProjectReference mode, all 4
     MNN flavor projects, same shape as AppConsole.LiteRT's own 4-flavor block (not
     AppConsole.LLamaCPP's single-flavor one): referencing all 4 (not just balanced) is what

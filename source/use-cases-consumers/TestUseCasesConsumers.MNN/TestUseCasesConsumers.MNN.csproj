@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+    No explicit TargetFramework/TargetFrameworks here (unlike TestUseCasesConsumers.ONNX/
+    LLamaCPP's own hardcoded single net11.0, which this project deliberately does not copy):
+    relies on the now-fixed ../Directory.Build.props default (net11.0;net10.0), so this project
+    multi-targets the same pair as its consumer, AppConsole.MNN. See that file's own comment
+    for why a single net11.0 here would break AppConsole.MNN's net10.0 build.
+    -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!--
+  Rules 4/5 (docs/prompts/p20261219-1256-packaging/): ProjectReference/PackageReference
+  switch, mirroring samples/clients/console/AppConsole.MNN's own pair for the balanced flavor.
+  PackageId/Version properties come from the repo-root Directory.Build.props
+  (../../../Directory.Build.props). Only the balanced flavor is referenced here: the "flavor"
+  runtime switch is AppConsole.MNN's own feature; these snippets exercise use cases (multi-turn
+  chat, a Tier-1 smoke check), not the native-profile matrix, so one flavor is enough.
+  -->
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' != 'true'">
+    <ProjectReference Include="../../business-domain-logic-models/MNN/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.MNN/HolisticWare.Core.Data.Science.ArtificialIntelligence.Generative.InferenceProvidersRuntimesBackends.MNN.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UsePackageReferenceModeForSamplesAndTests)' == 'true'">
+    <PackageReference Include="$(MNNPackageId)" VersionOverride="$(MNNPackageVersion)" />
+  </ItemGroup>
+
+</Project>
